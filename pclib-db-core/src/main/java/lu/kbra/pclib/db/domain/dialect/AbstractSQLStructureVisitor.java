@@ -495,6 +495,24 @@ public abstract class AbstractSQLStructureVisitor implements SQLStructureVisitor
 
 	@Override
 	public String[] create(final TableStructure table) {
+		final List<String> statements = new ArrayList<>();
+		Collections.addAll(statements, this.getCreateStatements(table, DefaultQueryableHints.CREATE_BEFORE));
+		Collections.addAll(statements, this.createTable(table));
+		Collections.addAll(statements, this.getCreateStatements(table, DefaultQueryableHints.CREATE_AFTER));
+		return statements.toArray(new String[0]);
+	}
+
+	protected String[] getCreateStatements(final TableStructure table, final String hint) {
+		final List<Map<String, Object>> hints = table.getHint(DefaultQueryableHints.CREATE, Collections.emptyList());
+		return hints.stream()
+				.map(group -> (String[]) group.get(hint))
+				.filter(Objects::nonNull)
+				.flatMap(Arrays::stream)
+				.toArray(String[]::new);
+	}
+
+	/** Physical table DDL without one-time @Create statements. */
+	protected String[] createTable(final TableStructure table) {
 		final StringBuilder sb = new StringBuilder();
 		sb.append("CREATE TABLE ");
 		sb.append(table.getQualifiedName());

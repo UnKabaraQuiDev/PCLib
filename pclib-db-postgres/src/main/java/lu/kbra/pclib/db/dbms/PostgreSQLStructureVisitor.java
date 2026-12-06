@@ -231,12 +231,17 @@ public class PostgreSQLStructureVisitor extends AbstractSQLStructureVisitor {
 	public String[] create(final TableStructure table) {
 		final String schema = this.schemaName(table);
 		final StringBuilder sb = new StringBuilder("CREATE SCHEMA IF NOT EXISTS ").append(this.qualifiedName(schema)).append(";");
+		return PCUtils.combineArrays(new String[] { sb.toString() }, super.create(table));
+	}
+
+	@Override
+	protected String[] createTable(final TableStructure table) {
 		final String[] indices = Arrays.stream(table.getConstraints())
 				.filter(IndexData.class::isInstance)
 				.map(IndexData.class::cast)
 				.map(c -> this.createIndex(table, c))
 				.toArray(String[]::new);
-		return PCUtils.combineArrays(new String[] { sb.toString() }, super.create(table), indices);
+		return PCUtils.combineArrays(super.createTable(table), indices);
 	}
 
 	private String createIndex(final SQLQueryableStructure table, final IndexData c) {
