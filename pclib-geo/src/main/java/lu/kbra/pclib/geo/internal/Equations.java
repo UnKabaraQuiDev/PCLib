@@ -119,31 +119,74 @@ public final class Equations {
 		public boolean contains(final Vector3dc point, final double epsilon) {
 			final Vector3d delta = offset(this.origin, point);
 			final double distance = delta.dot(this.direction);
-			return this.includes(distance, epsilon) && delta.fma(-distance, this.direction).length() <= epsilon;
+			return this.includes(distance, epsilon) && length(delta.fma(-distance, this.direction)) <= epsilon;
 		}
 	}
 
-	public static List<Vector3d> linear(final ParametricLine a, final ParametricLine b, final double epsilon) {
+	public static final class LinearIntersection {
+
+		public enum Kind { POINT, SEGMENT, RAY, LINE }
+
+		public final Kind kind;
+		public final Vector3dc first;
+		public final Vector3dc second;
+
+		private LinearIntersection(final Kind kind, final Vector3dc first, final Vector3dc second) {
+			this.kind = kind;
+			this.first = first;
+			this.second = second;
+		}
+
+		public Vector3dc isolatedPoint() {
+			if (this.kind != Kind.POINT) {
+				throw new UnsupportedOperationException("Intersection contains a continuous interval");
+			}
+			return this.first;
+		}
+	}
+
+	public static LinearIntersection linear(final ParametricLine a, final ParametricLine b,
+			final double distanceTolerance, final double angularTolerance) {
 		final Vector3d delta = offset(a.origin, b.origin);
 		final Vector3d cross = a.direction.cross(b.direction, new Vector3d());
 		final double square = cross.lengthSquared();
-		if (square <= epsilon * epsilon) {
+		if (square <= angularTolerance * angularTolerance) {
 			final double start = delta.dot(a.direction);
-			if (delta.fma(-start, a.direction).length() > epsilon) {
-				return Collections.emptyList();
+			if (length(delta.fma(-start, a.direction)) > distanceTolerance) {
+				return null;
 			}
 			final boolean forward = a.direction.dot(b.direction) >= 0;
 			final double low = Math.max(a.min, start + (forward ? b.min : -b.max));
 			final double high = Math.min(a.max, start + (forward ? b.max : -b.min));
-			return interval(a, low, high, epsilon);
+			return linearInterval(a, low, high, distanceTolerance);
 		}
 		final double first = delta.cross(b.direction, new Vector3d()).dot(cross) / square;
 		final double second = delta.cross(a.direction, new Vector3d()).dot(cross) / square;
-		if (!a.includes(first, epsilon) || !b.includes(second, epsilon)) {
-			return Collections.emptyList();
+		if (!a.includes(first, distanceTolerance) || !b.includes(second, distanceTolerance)) {
+			return null;
 		}
 		final Vector3d point = a.atDistance(first);
-		return point.distance(b.atDistance(second)) <= epsilon ? Collections.singletonList(point) : Collections.emptyList();
+		return length(offset(point, b.atDistance(second))) <= distanceTolerance
+				? new LinearIntersection(LinearIntersection.Kind.POINT, point, null) : null;
+	}
+
+	private static LinearIntersection linearInterval(final ParametricLine line, final double low, final double high,
+			final double epsilon) {
+		if (low > high + epsilon) {
+			return null;
+		}
+		if (low == Double.NEGATIVE_INFINITY) {
+			return high == Double.POSITIVE_INFINITY
+					? new LinearIntersection(LinearIntersection.Kind.LINE, line.origin, line.direction)
+					: new LinearIntersection(LinearIntersection.Kind.RAY, line.atDistance(high), new Vector3d(line.direction).negate());
+		}
+		if (high == Double.POSITIVE_INFINITY) {
+			return new LinearIntersection(LinearIntersection.Kind.RAY, line.atDistance(low), line.direction);
+		}
+		if (high - low <= epsilon) {
+			return new LinearIntersection(LinearIntersection.Kind.POINT, line.atDistance(low + (high - low) * 0.5), null);
+		}
+		return new LinearIntersection(LinearIntersection.Kind.SEGMENT, line.atDistance(low), line.atDistance(high));
 	}
 
 	private static List<Vector3d> interval(final ParametricLine line, final double low, final double high, final double epsilon) {
@@ -204,34 +247,48 @@ public final class Equations {
 		}
 		final double x = delta.dot(u) / radiusU;
 		final double y = delta.dot(v) / radiusV;
-		final double dx = line.direction.dot(u) / radiusU;
-		final double dy = line.direction.dot(v) / radiusV;
-		final double middle = -(x * dx + y * dy) / (dx * dx + dy * dy);
-		final double nearX = x + middle * dx;
-		final double nearY = y + middle * dy;
-		final double residual = nearX * nearX + nearY * nearY - 1;
-		final double[] roots = MathSolver.quadratic(dx * dx + dy * dy, 0,
-				Math.abs(residual) <= epsilon ? 0 : residual, epsilon);
-		if (filled && roots.length == 2) {
-			return interval(line, Math.max(line.min, middle + roots[0]), Math.min(line.max, middle + roots[1]), epsilon);
+		final double scale = Math.min(radiusU, radiusV);
+		final double dx = line.direction.dot(u) * (scale / radiusU);
+		final double dy = line.direction.dot(v) * (scale / radiusV);
+		final double speed = Math.hypot(dx, dy);
+		if (speed == 0) {
+			throw new UnsupportedOperationException("The ellipse axes exceed the supported numeric range");
 		}
-		return points(line, roots, middle, epsilon);
+
+		final double unitX = dx / speed;
+		final double unitY = dy / speed;
+		final double middle = -(x * unitX + y * unitY);
+		final double distance = Math.abs(x * unitY - y * unitX);
+		final double[] roots = unitCircleRoots(distance, epsilon);
+		final double distancePerUnit = scale / speed;
+		if (filled && roots.length == 2) {
+			return interval(line, Math.max(line.min, (middle + roots[0]) * distancePerUnit),
+					Math.min(line.max, (middle + roots[1]) * distancePerUnit), epsilon);
+		}
+		return points(line, roots, middle * distancePerUnit, distancePerUnit, epsilon);
 	}
 
 	public static List<Vector3d> lineSphere(final ParametricLine line, final Vector3dc center, final double radius, final double epsilon) {
 		final Vector3d delta = offset(center, line.origin);
 		final double middle = -delta.dot(line.direction);
-		final double distance = length(delta.fma(middle, line.direction));
-		final double difference = distance - radius;
-		final double[] roots = MathSolver.quadratic(1, 0,
-				Math.abs(difference) <= epsilon * radius ? 0 : difference * (distance + radius), epsilon);
-		return points(line, roots, middle, epsilon);
+		final double distance = length(delta.fma(middle, line.direction)) / radius;
+		return points(line, unitCircleRoots(distance, epsilon), middle, radius, epsilon);
 	}
 
-	private static List<Vector3d> points(final ParametricLine line, final double[] roots, final double middle, final double epsilon) {
+	private static double[] unitCircleRoots(final double distance, final double epsilon) {
+		if (distance > 1 + epsilon) {
+			return new double[0];
+		}
+		final double difference = distance - 1;
+		return MathSolver.quadratic(1, 0,
+				Math.abs(difference) <= epsilon ? 0 : difference * (distance + 1), epsilon);
+	}
+
+	private static List<Vector3d> points(final ParametricLine line, final double[] roots, final double middle,
+			final double distancePerUnit, final double epsilon) {
 		final List<Vector3d> result = new ArrayList<>(roots.length);
 		for (final double root : roots) {
-			final double distance = middle + root;
+			final double distance = middle + root * distancePerUnit;
 			if (line.includes(distance, epsilon)) {
 				result.add(line.atDistance(distance));
 			}

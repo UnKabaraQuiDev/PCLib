@@ -10,7 +10,9 @@ import org.joml.Vector3d;
 import org.joml.Vector3dc;
 import org.joml.Vector3fc;
 
+import lu.kbra.pclib.geo.GeometryTolerance;
 import lu.kbra.pclib.geo.internal.Equations;
+import lu.kbra.pclib.geo.internal.Equations.LinearIntersection;
 import lu.kbra.pclib.geo.internal.Equations.CircularSection;
 import lu.kbra.pclib.geo.internal.Equations.ParametricLine;
 
@@ -41,6 +43,27 @@ final class Intersections3f {
 		return new ParametricLine(lift(curve.origin()), lift(curve.direction()), curve.minParameter(), curve.maxParameter());
 	}
 
+	static Optional<Shape3fc> linearIntersection(final Linear3fc first, final Linear3fc second,
+			final GeometryTolerance tolerance) {
+		final LinearIntersection result = Equations.linear(line(first), line(second), tolerance.distance(), tolerance.angular());
+		if (result == null) {
+			return Optional.empty();
+		}
+		final Vertex3f point = lower(result.first);
+		switch (result.kind) {
+		case POINT:
+			return Optional.of(point);
+		case SEGMENT:
+			return Optional.of(new Segment3f(point, lower(result.second)));
+		case RAY:
+			return Optional.of(new Ray3f(point, lower(result.second)));
+		case LINE:
+			return Optional.of(new Line3f(point, lower(result.second)));
+		default:
+			throw new AssertionError(result.kind);
+		}
+	}
+
 	static List<Vertex3f> between(final Shape3fc first, final Shape3fc second) {
 		Objects.requireNonNull(second, "other");
 		if (first instanceof Vertex3fc) {
@@ -62,6 +85,12 @@ final class Intersections3f {
 			final Sphere3fc b = (Sphere3fc) second;
 			return vertices(Equations.spheres(lift(a.center()), a.radius(), lift(b.center()), b.radius(), EPSILON));
 		}
+		if (first instanceof Sphere3fc && second instanceof Circle3fc) {
+			return sphereCircle((Sphere3fc) first, (Circle3fc) second);
+		}
+		if (second instanceof Sphere3fc && first instanceof Circle3fc) {
+			return sphereCircle((Sphere3fc) second, (Circle3fc) first);
+		}
 		if (first instanceof Conic3fc && second instanceof Conic3fc) {
 			return conics((Conic3fc) first, (Conic3fc) second);
 		}
@@ -78,6 +107,23 @@ final class Intersections3f {
 			return withPlane((Plane3fc) second, first);
 		}
 		throw unsupported();
+	}
+
+	private static List<Vertex3f> sphereCircle(final Sphere3fc sphere, final Circle3fc circle) {
+		final Vector3d center = lift(sphere.center());
+		final Vector3d circleCenter = lift(circle.center());
+		final Vector3d normal = lift(circle.normal());
+		final CircularSection section = Equations.sphereSection(center, sphere.radius(), circleCenter, normal, EPSILON);
+		if (section != null) {
+			return vertices(Equations.circles(circleCenter, circle.radius(), section.center, section.radius, normal, EPSILON));
+		}
+		for (final Vector3d point : Equations.planeSphere(circleCenter, normal, center, sphere.radius(), EPSILON)) {
+			final Vertex3f vertex = lower(point);
+			if (circle.contains(vertex)) {
+				return Collections.singletonList(vertex);
+			}
+		}
+		return Collections.emptyList();
 	}
 
 	private static List<Vertex3f> withPlane(final Plane3fc plane, final Shape3fc shape) {
@@ -132,7 +178,8 @@ final class Intersections3f {
 
 	private static List<Vertex3f> withLine(final ParametricLine line, final Shape3fc shape) {
 		if (shape instanceof Linear3fc) {
-			return vertices(Equations.linear(line, line((Linear3fc) shape), EPSILON));
+			final LinearIntersection result = Equations.linear(line, line((Linear3fc) shape), EPSILON, EPSILON);
+			return result == null ? Collections.emptyList() : Collections.singletonList(lower(result.isolatedPoint()));
 		}
 		if (shape instanceof Conic3fc) {
 			final Conic3fc conic = (Conic3fc) shape;

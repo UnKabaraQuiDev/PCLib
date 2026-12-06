@@ -14,7 +14,11 @@ public interface Sphere3fc extends Shape3fc {
 
 	/** Evaluates the normalized sphere equation (zero on the surface). */
 	default double cartesianValue(final Vector3fc point) {
-		final double ratio = Intersections3f.lift(point).distance(Intersections3f.lift(this.center())) / this.radius();
+		final Vertex3fc center = this.center();
+		final double dx = (point.x() - (double) center.x()) / this.radius();
+		final double dy = (point.y() - (double) center.y()) / this.radius();
+		final double dz = (point.z() - (double) center.z()) / this.radius();
+		final double ratio = Math.hypot(Math.hypot(dx, dy), dz);
 		return ratio * ratio - 1;
 	}
 

@@ -4,12 +4,15 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 import org.joml.Vector2dc;
 import org.joml.Vector3d;
 import org.joml.Vector3dc;
 
+import lu.kbra.pclib.geo.GeometryTolerance;
 import lu.kbra.pclib.geo.internal.Equations;
+import lu.kbra.pclib.geo.internal.Equations.LinearIntersection;
 import lu.kbra.pclib.geo.internal.Equations.ParametricLine;
 
 final class Intersections2d {
@@ -32,6 +35,27 @@ final class Intersections2d {
 
 	static ParametricLine line(final Linear2dc curve) {
 		return new ParametricLine(lift(curve.origin()), lift(curve.direction()), curve.minParameter(), curve.maxParameter());
+	}
+
+	static Optional<Shape2dc> linearIntersection(final Linear2dc first, final Linear2dc second,
+			final GeometryTolerance tolerance) {
+		final LinearIntersection result = Equations.linear(line(first), line(second), tolerance.distance(), tolerance.angular());
+		if (result == null) {
+			return Optional.empty();
+		}
+		final Vertex2d point = lower(result.first);
+		switch (result.kind) {
+		case POINT:
+			return Optional.of(point);
+		case SEGMENT:
+			return Optional.of(new Segment2d(point, lower(result.second)));
+		case RAY:
+			return Optional.of(new Ray2d(point, lower(result.second)));
+		case LINE:
+			return Optional.of(new Line2d(point, lower(result.second)));
+		default:
+			throw new AssertionError(result.kind);
+		}
 	}
 
 	static List<Vertex2d> between(final Shape2dc first, final Shape2dc second) {
@@ -59,7 +83,8 @@ final class Intersections2d {
 
 	private static List<Vertex2d> withLine(final ParametricLine line, final Shape2dc shape) {
 		if (shape instanceof Linear2dc) {
-			return vertices(Equations.linear(line, line((Linear2dc) shape), EPSILON));
+			final LinearIntersection result = Equations.linear(line, line((Linear2dc) shape), EPSILON, EPSILON);
+			return result == null ? Collections.emptyList() : Collections.singletonList(lower(result.isolatedPoint()));
 		}
 		if (shape instanceof Conic2dc) {
 			final Conic2dc conic = (Conic2dc) shape;
