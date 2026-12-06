@@ -245,4 +245,9 @@ public interface Vertex3dc extends Vector3dc, Shape3dc {
 	default Result2<None, Vertex3d> intersections(final Shape3dc other) {
 		return other.intersections(this);
 	}
+
+	/** Returns the closest point on the plane. */
+	default Vertex3d projected(final Plane3dc plane) {
+		return Coordinates3d.lower(plane.equation().project(this));
+	}
 }

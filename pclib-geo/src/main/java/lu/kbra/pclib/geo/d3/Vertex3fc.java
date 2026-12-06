@@ -203,4 +203,9 @@ public interface Vertex3fc extends Vector3fc, Shape3fc {
 	default Result2<None, Vertex3f> intersections(final Shape3fc other) {
 		return other.intersections(this);
 	}
+
+	/** Returns the closest point on the plane. */
+	default Vertex3f projected(final Plane3fc plane) {
+		return Coordinates3f.lower(plane.equation().project(Coordinates3f.lift(this)));
+	}
 }

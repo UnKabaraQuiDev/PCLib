@@ -14,6 +14,7 @@ public final class ParametricLine implements ParametricEquation {
 	final Vector3dc direction;
 	private final Vector3dc displacement;
 	private final int dimensions;
+	private final double directionLength;
 	private final double minParameter;
 	private final double maxParameter;
 	private final double min;
@@ -37,14 +38,14 @@ public final class ParametricLine implements ParametricEquation {
 		this.origin = VectorMath.copyFinite(origin);
 		this.displacement = VectorMath.copyFinite(direction);
 		this.direction = VectorMath.unit(direction);
-		final double scale = VectorMath.length(direction);
-		if (!Double.isFinite(scale)) {
+		this.directionLength = VectorMath.length(direction);
+		if (!Double.isFinite(this.directionLength)) {
 			throw new IllegalArgumentException("Direction length must be finite");
 		}
 		this.minParameter = min;
 		this.maxParameter = max;
-		this.min = min * scale;
-		this.max = max * scale;
+		this.min = min * this.directionLength;
+		this.max = max * this.directionLength;
 	}
 
 	@Override
@@ -82,6 +83,10 @@ public final class ParametricLine implements ParametricEquation {
 	/** The displacement corresponding to a unit change in parameter. */
 	public Vector3d direction() {
 		return new Vector3d(this.displacement);
+	}
+
+	double directionLength() {
+		return this.directionLength;
 	}
 
 	Vector3d atDistance(final double distance) {

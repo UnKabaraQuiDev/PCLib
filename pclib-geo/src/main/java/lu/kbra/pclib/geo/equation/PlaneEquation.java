@@ -6,6 +6,7 @@ import org.joml.Vector3dc;
 import lu.kbra.pclib.geo.internal.AffineSolver;
 import lu.kbra.pclib.geo.internal.AffineSolver.Solution;
 import lu.kbra.pclib.geo.internal.VectorMath;
+import lu.kbra.pclib.geo.result.Result2;
 
 public final class PlaneEquation implements ParametricEquation {
 
@@ -44,6 +45,28 @@ public final class PlaneEquation implements ParametricEquation {
 	public double cartesianValue(final Vector3dc point) {
 		return (point.x() - this.origin.x()) * this.normal.x() + (point.y() - this.origin.y()) * this.normal.y()
 				+ (point.z() - this.origin.z()) * this.normal.z();
+	}
+
+	/** The closest point on this plane. */
+	public Vector3d project(final Vector3dc point) {
+		return new Vector3d(point).fma(-this.cartesianValue(point), this.normal);
+	}
+
+	/** Orthogonal projection with the original parameter domain and scale. */
+	public Result2<Vector3d, ParametricLine> project(final ParametricLine line, final double angularTolerance) {
+		if (!Double.isFinite(angularTolerance) || angularTolerance < 0 || angularTolerance >= 1) {
+			throw new IllegalArgumentException("Angular tolerance must be in [0, 1)");
+		}
+		final Vector3d projectedOrigin = this.project(line.origin);
+		final Vector3d tangent = this.normal.cross(line.direction, new Vector3d()).cross(this.normal);
+		if (VectorMath.length(tangent) <= angularTolerance) {
+			return Result2.first(projectedOrigin);
+		}
+		final Vector3d displacement = tangent.mul(line.directionLength());
+		if (VectorMath.length(displacement) == 0) {
+			return Result2.first(projectedOrigin);
+		}
+		return Result2.second(new ParametricLine(projectedOrigin, displacement, line.minParameter(0), line.maxParameter(0)));
 	}
 
 	public LinearIntersection intersect(final ParametricLine line, final double epsilon) {
