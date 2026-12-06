@@ -31,17 +31,17 @@ public interface Conic3dc extends Shape3dc {
 
 	/** Evaluates the normalized Cartesian conic equation in the local plane. */
 	default double cartesianValue(final Vector3dc point) {
-		return Equations.ellipseValue(Intersections3d.lift(this.center()), Intersections3d.lift(this.axisU()),
-				Intersections3d.lift(this.axisV()), this.radiusU(), this.radiusV(), Intersections3d.lift(point));
+		return Equations.ellipseValue(Coordinates3d.lift(this.center()), Coordinates3d.lift(this.axisU()),
+				Coordinates3d.lift(this.axisV()), this.radiusU(), this.radiusV(), Coordinates3d.lift(point));
 	}
 
 	@Override
 	default boolean contains(final Vector3dc point) {
-		if (Math.abs(Equations.planeValue(Intersections3d.lift(this.center()), Intersections3d.lift(this.normal()),
-				Intersections3d.lift(point))) > Intersections3d.EPSILON) {
+		if (Math.abs(Equations.planeValue(Coordinates3d.lift(this.center()), Coordinates3d.lift(this.normal()),
+				Coordinates3d.lift(point))) > Coordinates3d.EPSILON) {
 			return false;
 		}
 		final double value = this.cartesianValue(point);
-		return this.filled() ? value <= Intersections3d.EPSILON : Math.abs(value) <= Intersections3d.EPSILON;
+		return this.filled() ? value <= Coordinates3d.EPSILON : Math.abs(value) <= Coordinates3d.EPSILON;
 	}
 }

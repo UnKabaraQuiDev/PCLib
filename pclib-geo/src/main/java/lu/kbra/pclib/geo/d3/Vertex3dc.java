@@ -4,11 +4,14 @@ import org.joml.Vector3d;
 import org.joml.Vector3dc;
 import org.joml.Vector3fc;
 
+import lu.kbra.pclib.geo.result.None;
+import lu.kbra.pclib.geo.result.Result2;
+
 public interface Vertex3dc extends Vector3dc, Shape3dc {
 
 	@Override
 	default boolean contains(final Vector3dc point) {
-		return this.distance(point) <= Intersections3d.EPSILON;
+		return this.distance(point) <= Coordinates3d.EPSILON;
 	}
 
 	default Vertex3d sub(final Vector3dc other, final Vertex3d destination) {
@@ -229,5 +232,9 @@ public interface Vertex3dc extends Vector3dc, Shape3dc {
 	default Vertex3d round(final Vertex3d destination) {
 		this.round((Vector3d) destination);
 		return destination;
+	}
+
+	default Result2<None, Vertex3d> intersections(final Shape3dc other) {
+		return other.intersections(this);
 	}
 }

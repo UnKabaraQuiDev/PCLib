@@ -89,22 +89,22 @@ class PrimitiveGeometryTest {
 	void linearIntersectionsRespectBoundsAndRejectContinuousOverlap() {
 		final Line2d xAxis = new Line2d(new Vector2d(), new Vector2d(2, 0));
 		final Segment2d down = new Segment2d(new Vector2d(2, 2), new Vector2d(2, -2));
-		assertEquals(0, new Vector2d(2, 0).distance(xAxis.intersections(down).get(0)), 1e-8);
+		assertEquals(0, new Vector2d(2, 0).distance(xAxis.intersections(down).secondOption().get()), 1e-8);
 		assertEquals(3, xAxis.cartesianValue(new Vector2d(0, 3)));
 		assertEquals(0, new Vector2d(2, 0).distance(down.at(0.5)), 1e-8);
 		assertFalse(down.contains(new Vector2d(2, -3)));
-		assertTrue(xAxis.intersections(new Ray2d(new Vector2d(2, 2), new Vector2d(0, 1))).isEmpty());
+		assertTrue(xAxis.intersections(new Ray2d(new Vector2d(2, 2), new Vector2d(0, 1))).firstOption().isPresent());
 
 		final Ray2d right = new Ray2d(new Vector2d(), new Vector2d(1, 0));
 		final Ray2d left = new Ray2d(new Vector2d(), new Vector2d(-1, 0));
-		assertEquals(1, right.intersections(left).size());
-		assertThrows(UnsupportedOperationException.class, () -> xAxis.intersections(right));
-		assertTrue(right.intersections(new Segment2d(new Vector2d(-3, 0), new Vector2d(-1, 0))).isEmpty());
+		assertTrue(right.intersections(left).secondOption().isPresent());
+		assertTrue(xAxis.intersections(right).thirdOption().isPresent());
+		assertTrue(right.intersections(new Segment2d(new Vector2d(-3, 0), new Vector2d(-1, 0))).firstOption().isPresent());
 
 		final Line3d xAxis3 = new Line3d(new Vector3d(), new Vector3d(1, 0, 0));
-		assertTrue(xAxis3.intersections(new Line3d(new Vector3d(0, 0, 1), new Vector3d(0, 1, 0))).isEmpty());
+		assertTrue(xAxis3.intersections(new Line3d(new Vector3d(0, 0, 1), new Vector3d(0, 1, 0))).firstOption().isPresent());
 		assertEquals(0, new Vector3d(1, 0, 0).distance(xAxis3.intersections(
-				new Segment3d(new Vector3d(1, -1, 0), new Vector3d(1, 1, 0))).get(0)), 1e-8);
+				new Segment3d(new Vector3d(1, -1, 0), new Vector3d(1, 1, 0))).secondOption().get()), 1e-8);
 		assertThrows(IllegalArgumentException.class, () -> new Ray3d(new Vector3d(), new Vector3d()));
 	}
 
@@ -112,7 +112,7 @@ class PrimitiveGeometryTest {
 	void conicsUseTheirLocalAxesAndDistinguishCurvesFromDisks() {
 		final Ellipse2d ellipse = new Ellipse2d(new Vector2d(1, 1), new Vector2d(0, 1), 3, 1);
 		final Line2d horizontal = new Line2d(new Vector2d(-4, 1), new Vector2d(1, 0));
-		final List<Vertex2d> points = horizontal.intersections(ellipse);
+		final List<Vertex2d> points = horizontal.intersections(ellipse).thirdOption().get();
 		assertEquals(2, points.size());
 		assertEquals(0, points.get(0).x(), 1e-10);
 		assertEquals(2, points.get(1).x(), 1e-10);
@@ -121,16 +121,16 @@ class PrimitiveGeometryTest {
 
 		final Circle2d circle = new Circle2d(new Vector2d(), 2);
 		final Circle2d second = new Circle2d(new Vector2d(2, 0), 2);
-		assertEquals(2, circle.intersections(second).size());
-		assertTrue(circle.intersections(second).stream().allMatch(second::contains));
-		assertEquals(1, circle.intersections(new Circle2d(new Vector2d(4, 0), 2)).size());
-		assertThrows(UnsupportedOperationException.class, () -> circle.intersections(circle));
-		assertThrows(UnsupportedOperationException.class, () -> ellipse.intersections(circle));
+		assertEquals(2, circle.intersections(second).thirdOption().get().size());
+		assertTrue(circle.intersections(second).thirdOption().get().stream().allMatch(second::contains));
+		assertTrue(circle.intersections(new Circle2d(new Vector2d(4, 0), 2)).secondOption().isPresent());
+		assertTrue(circle.intersections(circle).fourthOption().isPresent());
+		assertTrue(ellipse.intersections(circle).thirdOption().isPresent());
 
 		final Disk2d disk = new Disk2d(new Vector2d(), 2);
 		assertTrue(disk.contains(disk.at(1, 0.5)));
-		assertEquals(1, disk.intersections(new Line2d(new Vector2d(0, 2), new Vector2d(1, 0))).size());
-		assertThrows(UnsupportedOperationException.class, () -> disk.intersections(horizontal));
+		assertTrue(disk.intersections(new Line2d(new Vector2d(0, 2), new Vector2d(1, 0))).secondOption().isPresent());
+		assertTrue(disk.intersections(horizontal).thirdOption().isPresent());
 		assertThrows(IllegalArgumentException.class, () -> disk.at(0, 2));
 	}
 
@@ -142,12 +142,11 @@ class PrimitiveGeometryTest {
 		assertTrue(xy.contains(common));
 		assertTrue(yz.contains(common));
 		assertTrue(xy.contains(xy.at(3, -1)));
-		assertThrows(UnsupportedOperationException.class, () -> xy.intersectionLine(xy));
+		assertTrue(xy.intersections(xy).thirdOption().isPresent());
 
 		final Sphere3d sphere = new Sphere3d(new Vector3d(), 2);
 		final Ray3d ray = new Ray3d(new Vector3d(), new Vector3d(0, 0, 2));
-		assertEquals(0, new Vector3d(0, 0, 2).distance(sphere.intersections(ray).get(0)), 1e-8);
-		assertEquals(1, sphere.intersections(ray).size());
+		assertEquals(0, new Vector3d(0, 0, 2).distance(sphere.intersections(ray).secondOption().get()), 1e-8);
 		assertTrue(sphere.contains(sphere.at(0.2, 0.7)));
 		final Circle3d section = sphere.intersectionCircle(yz).get();
 		assertEquals(Math.sqrt(3), section.radius(), 1e-10);
@@ -159,16 +158,16 @@ class PrimitiveGeometryTest {
 		assertTrue(sphere.contains(sphereSectionPoint));
 		assertTrue(intersectingSphere.contains(sphereSectionPoint));
 		final Plane3d tangent = new Plane3d(new Vector3d(2, 0, 0), new Vector3d(1, 0, 0));
-		assertEquals(1, sphere.intersections(tangent).size());
+		assertTrue(sphere.intersections(tangent).secondOption().isPresent());
 		assertFalse(sphere.intersectionCircle(tangent).isPresent());
-		assertEquals(1, sphere.intersections(new Sphere3d(new Vector3d(4, 0, 0), 2)).size());
+		assertTrue(sphere.intersections(new Sphere3d(new Vector3d(4, 0, 0), 2)).secondOption().isPresent());
 
 		final Disk3d disk = new Disk3d(new Vector3d(), new Vector3d(0, 0, 1), 2);
-		assertEquals(0, new Vector3d().distance(ray.intersections(disk).get(0)), 1e-8);
-		assertThrows(UnsupportedOperationException.class, () -> disk.intersections(yz));
+		assertEquals(0, new Vector3d().distance(ray.intersections(disk).secondOption().get()), 1e-8);
+		assertTrue(disk.intersections(yz).thirdOption().isPresent());
 		final Ellipse3d vertical = new Ellipse3d(new Vector3d(), new Vector3d(0, 1, 0), new Vector3d(1, 0, 0), 2, 3);
-		assertEquals(2, xy.intersections(vertical).size());
-		assertEquals(2, disk.intersections(vertical).size());
+		assertEquals(2, xy.intersections(vertical).thirdOption().get().size());
+		assertEquals(2, disk.intersections(vertical).thirdOption().get().size());
 		assertFalse(vertical.contains(new Vector3d(2, 1, 0)));
 	}
 
@@ -180,9 +179,9 @@ class PrimitiveGeometryTest {
 		final Circle2f circle = new Circle2f(new Vector2f(), 1);
 		final Ellipse2f ellipse = new Ellipse2f(new Vector2f(), new Vector2f(1, 1), 2, 1);
 		final Disk2f disk = new Disk2f(new Vector2f(), 1);
-		assertEquals(2, span.intersections(circle).size());
-		assertEquals(1, right.intersections(circle).size());
-		assertEquals(2, xAxis.intersections(ellipse).size());
+		assertEquals(2, span.intersections(circle).thirdOption().get().size());
+		assertTrue(right.intersections(circle).secondOption().isPresent());
+		assertEquals(2, xAxis.intersections(ellipse).thirdOption().get().size());
 		assertTrue(disk.contains(disk.at(1, 0.5f)));
 
 		final Plane3fc plane = new Plane3f(new Vector3f(), new Vector3f(0, 0, 1));
@@ -193,10 +192,10 @@ class PrimitiveGeometryTest {
 		final Circle3f section = sphere.intersectionCircle(plane).get();
 		final Ellipse3f ellipse3 = new Ellipse3f(new Vector3f(), new Vector3f(0, 1, 0), new Vector3f(1, 0, 0), 1, 2);
 		final Disk3f disk3 = new Disk3f(new Vector3f(), new Vector3f(0, 0, 1), 1);
-		assertEquals(2, line.intersections(sphere).size());
-		assertTrue(away.intersections(plane).isEmpty());
-		assertEquals(1, across.intersections(disk3).size());
-		assertEquals(2, section.intersections(ellipse3).size());
+		assertEquals(2, line.intersections(sphere).thirdOption().get().size());
+		assertTrue(away.intersections(plane).firstOption().isPresent());
+		assertTrue(across.intersections(disk3).secondOption().isPresent());
+		assertEquals(2, section.intersections(ellipse3).thirdOption().get().size());
 		assertTrue(plane.contains(section.at(0.4f)));
 	}
 

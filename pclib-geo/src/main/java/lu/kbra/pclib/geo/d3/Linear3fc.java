@@ -1,10 +1,11 @@
 package lu.kbra.pclib.geo.d3;
 
-import java.util.Optional;
+import java.util.List;
 
 import org.joml.Vector3fc;
 
-import lu.kbra.pclib.geo.GeometryTolerance;
+import lu.kbra.pclib.geo.result.None;
+import lu.kbra.pclib.geo.result.Result3;
 
 public interface Linear3fc extends Shape3fc {
 
@@ -21,17 +22,24 @@ public interface Linear3fc extends Shape3fc {
 		return new Vertex3f(this.origin()).fma(parameter, this.direction());
 	}
 
-	/** Returns a vertex, segment, ray, or line according to the shape of the intersection. */
-	default Optional<Shape3fc> intersection(final Linear3fc other) {
-		return this.intersection(other, GeometryTolerance.FLOAT);
-	}
-
-	default Optional<Shape3fc> intersection(final Linear3fc other, final GeometryTolerance tolerance) {
-		return Intersections3f.linearIntersection(this, other, tolerance);
-	}
-
 	@Override
 	default boolean contains(final Vector3fc point) {
-		return Intersections3f.line(this).contains(Intersections3f.lift(point), Intersections3f.EPSILON);
+		return Coordinates3f.line(this).contains(Coordinates3f.lift(point), Coordinates3f.EPSILON);
+	}
+
+	default Result3<None, Vertex3f, List<Vertex3f>> intersections(final Circle3fc other) {
+		return other.intersections(this);
+	}
+
+	default Result3<None, Vertex3f, List<Vertex3f>> intersections(final Ellipse3fc other) {
+		return other.intersections(this);
+	}
+
+	default Result3<None, Vertex3f, Segment3f> intersections(final Disk3fc other) {
+		return other.intersections(this);
+	}
+
+	default Result3<None, Vertex3f, List<Vertex3f>> intersections(final Sphere3fc other) {
+		return other.intersections(this);
 	}
 }

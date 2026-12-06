@@ -16,8 +16,8 @@ public class Segment3d implements Segment3dc {
 
 	public Segment3d set(final Vector3dc origin, final Vector3dc end) {
 		final Vector3d displacement = new Vector3d(end).sub(origin);
-		Equations.finite(Intersections3d.lift(origin));
-		Equations.direction(Intersections3d.lift(displacement));
+		Equations.finite(Coordinates3d.lift(origin));
+		Equations.direction(Coordinates3d.lift(displacement));
 		this.origin.set(origin);
 		this.direction.set(displacement);
 		return this;

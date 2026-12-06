@@ -17,14 +17,14 @@ public class Disk3f implements Disk3fc {
 	}
 
 	public Disk3f set(final Vector3fc center, final Vector3fc normal, final float radius) {
-		Equations.finite(Intersections3f.lift(center));
+		Equations.finite(Coordinates3f.lift(center));
 		Equations.radius(radius);
-		final Vector3d unitNormal = Equations.unit(Intersections3f.lift(normal));
+		final Vector3d unitNormal = Equations.unit(Coordinates3f.lift(normal));
 		final Vector3d unitAxis = Equations.tangent(unitNormal);
 		this.center.set(center);
 		this.radius = radius;
-		this.normal.set(Intersections3f.lower(unitNormal));
-		this.axisU.set(Intersections3f.lower(unitAxis));
+		this.normal.set(Coordinates3f.lower(unitNormal));
+		this.axisU.set(Coordinates3f.lower(unitAxis));
 		return this;
 	}
 

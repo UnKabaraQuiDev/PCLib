@@ -189,46 +189,47 @@ public final class Equations {
 		return new LinearIntersection(LinearIntersection.Kind.SEGMENT, line.atDistance(low), line.atDistance(high));
 	}
 
-	private static List<Vector3d> interval(final ParametricLine line, final double low, final double high, final double epsilon) {
-		if (low > high + epsilon) {
-			return Collections.emptyList();
-		}
-		if (high - low > epsilon) {
-			throw new UnsupportedOperationException("Intersection contains a continuous interval");
-		}
-		return Collections.singletonList(line.atDistance(low + (high - low) * 0.5));
-	}
-
-	public static List<Vector3d> linePlane(final ParametricLine line, final Vector3dc origin, final Vector3dc normal, final double epsilon) {
+	public static LinearIntersection linePlane(final ParametricLine line, final Vector3dc origin,
+			final Vector3dc normal, final double epsilon) {
 		final double constant = planeValue(origin, normal, line.origin);
 		final double slope = line.direction.dot(normal);
-		if (Math.abs(slope) <= epsilon) {
-			if (Math.abs(constant) <= epsilon) {
-				throw new UnsupportedOperationException("The line lies in the plane");
-			}
-			return Collections.emptyList();
+		final MathSolver.AffineSolution solution = MathSolver.linear(1, epsilon, epsilon, new double[] { slope, -constant });
+		switch (solution.kind()) {
+		case INFINITE:
+			return linearInterval(line, line.min, line.max, 0);
+		case SINGLE:
+			final double distance = solution.origin()[0];
+			return line.includes(distance, epsilon)
+					? new LinearIntersection(LinearIntersection.Kind.POINT, line.atDistance(distance), null) : null;
+		default:
+			return null;
 		}
-		final double distance = -constant / slope;
-		return line.includes(distance, epsilon) ? Collections.singletonList(line.atDistance(distance)) : Collections.emptyList();
 	}
 
-	public static Vector3d[] planeLine(final Vector3dc firstOrigin, final Vector3dc firstNormal,
+	public static MathSolver.AffineSolution planeSystem(final Vector3dc firstOrigin, final Vector3dc firstNormal,
 			final Vector3dc secondOrigin, final Vector3dc secondNormal, final double epsilon) {
-		final Vector3d direction = firstNormal.cross(secondNormal, new Vector3d());
-		final double secondOffset = planeValue(firstOrigin, secondNormal, secondOrigin);
-		if (direction.lengthSquared() <= epsilon * epsilon) {
-			if (Math.abs(secondOffset) <= epsilon) {
-				throw new UnsupportedOperationException("The planes coincide");
-			}
-			return new Vector3d[0];
-		}
-		final Vector3d origin = MathSolver.planeOrigin(firstNormal, 0, secondNormal, secondOffset, direction).add(firstOrigin);
-		return new Vector3d[] { origin, direction.normalize() };
+		return MathSolver.linear(3, epsilon, epsilon,
+				new double[] { firstNormal.x(), firstNormal.y(), firstNormal.z(), 0 },
+				new double[] { secondNormal.x(), secondNormal.y(), secondNormal.z(),
+						planeValue(firstOrigin, secondNormal, secondOrigin) });
+	}
+
+	public static ParametricLine planeLine(final Vector3dc origin, final MathSolver.AffineSolution solution) {
+		return new ParametricLine(affineOrigin(origin, solution), affineDirection(solution),
+				Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY);
+	}
+
+	public static Vector3d affineOrigin(final Vector3dc origin, final MathSolver.AffineSolution solution) {
+		return new Vector3d(solution.origin()).add(origin);
+	}
+
+	public static Vector3d affineDirection(final MathSolver.AffineSolution solution) {
+		return unit(new Vector3d(solution.basis()[0]));
 	}
 
 	public static List<Vector3d> lineEllipse(final ParametricLine line, final Vector3dc center, final Vector3dc u,
 			final Vector3dc v, final Vector3dc normal, final double radiusU, final double radiusV,
-			final boolean filled, final double epsilon) {
+			final double epsilon) {
 		final Vector3d delta = offset(center, line.origin);
 		final double slope = line.direction.dot(normal);
 		final double height = delta.dot(normal);
@@ -239,12 +240,37 @@ public final class Equations {
 			}
 			final Vector3d point = line.atDistance(distance);
 			final double value = ellipseValue(center, u, v, radiusU, radiusV, point);
-			return (filled ? value <= epsilon : Math.abs(value) <= epsilon)
+			return Math.abs(value) <= epsilon
 					? Collections.singletonList(point) : Collections.emptyList();
 		}
 		if (Math.abs(height) > epsilon) {
 			return Collections.emptyList();
 		}
+		final double[] roots = ellipseParameters(line, delta, u, v, radiusU, radiusV, epsilon);
+		return points(line, roots, 0, 1, epsilon);
+	}
+
+	public static LinearIntersection lineDisk(final ParametricLine line, final Vector3dc center, final Vector3dc u,
+			final Vector3dc v, final Vector3dc normal, final double radius, final double epsilon) {
+		final Vector3d delta = offset(center, line.origin);
+		final double height = delta.dot(normal);
+		final double slope = line.direction.dot(normal);
+		if (Math.abs(slope) > epsilon) {
+			final double distance = -height / slope;
+			final Vector3d point = line.atDistance(distance);
+			return line.includes(distance, epsilon) && ellipseValue(center, u, v, radius, radius, point) <= epsilon
+					? new LinearIntersection(LinearIntersection.Kind.POINT, point, null) : null;
+		}
+		if (Math.abs(height) > epsilon) {
+			return null;
+		}
+		final double[] roots = ellipseParameters(line, delta, u, v, radius, radius, epsilon);
+		return roots.length == 0 ? null
+				: linearInterval(line, Math.max(line.min, roots[0]), Math.min(line.max, roots[roots.length - 1]), epsilon);
+	}
+
+	private static double[] ellipseParameters(final ParametricLine line, final Vector3dc delta, final Vector3dc u,
+			final Vector3dc v, final double radiusU, final double radiusV, final double epsilon) {
 		final double x = delta.dot(u) / radiusU;
 		final double y = delta.dot(v) / radiusV;
 		final double scale = Math.min(radiusU, radiusV);
@@ -261,11 +287,10 @@ public final class Equations {
 		final double distance = Math.abs(x * unitY - y * unitX);
 		final double[] roots = unitCircleRoots(distance, epsilon);
 		final double distancePerUnit = scale / speed;
-		if (filled && roots.length == 2) {
-			return interval(line, Math.max(line.min, (middle + roots[0]) * distancePerUnit),
-					Math.min(line.max, (middle + roots[1]) * distancePerUnit), epsilon);
+		for (int index = 0; index < roots.length; index++) {
+			roots[index] = (middle + roots[index]) * distancePerUnit;
 		}
-		return points(line, roots, middle * distancePerUnit, distancePerUnit, epsilon);
+		return roots;
 	}
 
 	public static List<Vector3d> lineSphere(final ParametricLine line, final Vector3dc center, final double radius, final double epsilon) {
@@ -296,95 +321,53 @@ public final class Equations {
 		return result;
 	}
 
-	public static List<Vector3d> circles(final Vector3dc first, final double firstRadius, final Vector3dc second,
-			final double secondRadius, final Vector3dc normal, final double epsilon) {
-		final Vector3d delta = offset(first, second);
-		final double distance = length(delta);
-		if (distance <= epsilon) {
-			if (Math.abs(firstRadius - secondRadius) <= epsilon) {
-				throw new UnsupportedOperationException("The circles coincide");
-			}
-			return Collections.emptyList();
-		}
-		final Vector3d axis = delta.div(distance);
-		final double along = 0.5 * (distance + (firstRadius - secondRadius) / distance * (firstRadius + secondRadius));
-		final Vector3d origin = new Vector3d(first).fma(along, axis);
-		final Vector3d direction = normal.cross(axis, new Vector3d());
-		return lineSphere(new ParametricLine(origin, direction, Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY),
-				first, firstRadius, epsilon);
-	}
+	public static final class SectionSolution {
 
-	public static final class CircularSection {
+		public enum Kind { NONE, POINT, CIRCLE, COINCIDENT }
 
+		public final Kind kind;
 		public final Vector3dc center;
 		public final Vector3dc normal;
 		public final double radius;
 
-		private CircularSection(final Vector3dc center, final Vector3dc normal, final double radius) {
+		private SectionSolution(final Kind kind, final Vector3dc center, final Vector3dc normal, final double radius) {
+			this.kind = kind;
 			this.center = center;
 			this.normal = normal;
 			this.radius = radius;
 		}
+
+		private static SectionSolution empty(final Kind kind) {
+			return new SectionSolution(kind, null, null, 0);
+		}
 	}
 
-	public static CircularSection sphereSection(final Vector3dc center, final double radius, final Vector3dc origin,
+	public static SectionSolution sphereSection(final Vector3dc center, final double radius, final Vector3dc origin,
 			final Vector3dc normal, final double epsilon) {
 		final double height = planeValue(origin, normal, center);
 		final double fraction = Math.abs(height) / radius;
+		if (fraction > 1 + epsilon) {
+			return SectionSolution.empty(SectionSolution.Kind.NONE);
+		}
+		final Vector3d projected = new Vector3d(center).fma(-height, normal);
 		if (fraction >= 1 - epsilon) {
-			return null;
+			return new SectionSolution(SectionSolution.Kind.POINT, projected, normal, 0);
 		}
 		final double sectionRadius = radius * Math.sqrt((1 - fraction) * (1 + fraction));
-		return new CircularSection(new Vector3d(center).fma(-height, normal), normal, sectionRadius);
+		return new SectionSolution(SectionSolution.Kind.CIRCLE, projected, normal, sectionRadius);
 	}
 
-	public static List<Vector3d> planeSphere(final Vector3dc origin, final Vector3dc normal,
-			final Vector3dc center, final double radius, final double epsilon) {
-		final double height = planeValue(origin, normal, center);
-		final double difference = Math.abs(height) - radius;
-		final double tolerance = epsilon * radius;
-		if (difference > tolerance) {
-			return Collections.emptyList();
-		}
-		if (difference >= -tolerance) {
-			return Collections.singletonList(new Vector3d(center).fma(-height, normal));
-		}
-		throw new UnsupportedOperationException("The section is a circle");
-	}
-
-	public static CircularSection sphereCircle(final Vector3dc first, final double firstRadius, final Vector3dc second,
+	public static SectionSolution spherePair(final Vector3dc first, final double firstRadius, final Vector3dc second,
 			final double secondRadius, final double epsilon) {
 		final Vector3d axis = offset(first, second);
 		final double distance = length(axis);
 		final double tolerance = epsilon * Math.max(firstRadius, secondRadius);
 		if (distance <= tolerance) {
-			if (Math.abs(firstRadius - secondRadius) <= tolerance) {
-				throw new UnsupportedOperationException("The spheres coincide within tolerance");
-			}
-			return null;
+			return SectionSolution.empty(Math.abs(firstRadius - secondRadius) <= tolerance
+					? SectionSolution.Kind.COINCIDENT : SectionSolution.Kind.NONE);
 		}
 		final double along = 0.5 * (distance + (firstRadius - secondRadius) / distance * (firstRadius + secondRadius));
 		final Vector3d normal = unit(axis);
 		return sphereSection(first, firstRadius, new Vector3d(first).fma(along, normal), normal, epsilon);
-	}
-
-	public static List<Vector3d> spheres(final Vector3dc first, final double firstRadius, final Vector3dc second,
-			final double secondRadius, final double epsilon) {
-		final Vector3d axis = offset(first, second);
-		final double distance = length(axis);
-		final double outer = firstRadius + secondRadius;
-		final double inner = Math.abs(firstRadius - secondRadius);
-		final double tolerance = epsilon * Math.max(firstRadius, secondRadius);
-		if (distance > outer + tolerance || distance < inner - tolerance) {
-			return Collections.emptyList();
-		}
-		if (distance <= tolerance) {
-			throw new UnsupportedOperationException("The spheres coincide within tolerance");
-		}
-		if (Math.abs(distance - outer) <= tolerance || Math.abs(distance - inner) <= tolerance) {
-			final double sign = distance < outer - tolerance && firstRadius < secondRadius ? -1 : 1;
-			return Collections.singletonList(new Vector3d(first).fma(sign * firstRadius, unit(axis)));
-		}
-		throw new UnsupportedOperationException("The intersection is a circle");
 	}
 }

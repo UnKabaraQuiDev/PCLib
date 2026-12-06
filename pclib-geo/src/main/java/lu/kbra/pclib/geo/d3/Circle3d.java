@@ -16,14 +16,14 @@ public class Circle3d implements Circle3dc {
 	}
 
 	public Circle3d set(final Vector3dc center, final Vector3dc normal, final double radius) {
-		Equations.finite(Intersections3d.lift(center));
+		Equations.finite(Coordinates3d.lift(center));
 		Equations.radius(radius);
-		final Vector3d unitNormal = Equations.unit(Intersections3d.lift(normal));
+		final Vector3d unitNormal = Equations.unit(Coordinates3d.lift(normal));
 		final Vector3d unitAxis = Equations.tangent(unitNormal);
 		this.center.set(center);
 		this.radius = radius;
-		this.normal.set(Intersections3d.lower(unitNormal));
-		this.axisU.set(Intersections3d.lower(unitAxis));
+		this.normal.set(Coordinates3d.lower(unitNormal));
+		this.axisU.set(Coordinates3d.lower(unitAxis));
 		return this;
 	}
 

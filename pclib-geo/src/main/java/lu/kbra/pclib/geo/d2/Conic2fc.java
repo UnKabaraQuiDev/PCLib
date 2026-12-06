@@ -30,13 +30,13 @@ public interface Conic2fc extends Shape2fc {
 
 	/** Evaluates the normalized Cartesian conic equation in the local plane. */
 	default double cartesianValue(final Vector2fc point) {
-		return Equations.ellipseValue(Intersections2f.lift(this.center()), Intersections2f.lift(this.axisU()),
-				Intersections2f.lift(this.axisV()), this.radiusU(), this.radiusV(), Intersections2f.lift(point));
+		return Equations.ellipseValue(Coordinates2f.lift(this.center()), Coordinates2f.lift(this.axisU()),
+				Coordinates2f.lift(this.axisV()), this.radiusU(), this.radiusV(), Coordinates2f.lift(point));
 	}
 
 	@Override
 	default boolean contains(final Vector2fc point) {
 		final double value = this.cartesianValue(point);
-		return this.filled() ? value <= Intersections2f.EPSILON : Math.abs(value) <= Intersections2f.EPSILON;
+		return this.filled() ? value <= Coordinates2f.EPSILON : Math.abs(value) <= Coordinates2f.EPSILON;
 	}
 }

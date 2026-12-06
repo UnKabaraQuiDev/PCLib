@@ -16,8 +16,8 @@ public class Segment3f implements Segment3fc {
 
 	public Segment3f set(final Vector3fc origin, final Vector3fc end) {
 		final Vector3f displacement = new Vector3f(end).sub(origin);
-		Equations.finite(Intersections3f.lift(origin));
-		Equations.direction(Intersections3f.lift(displacement));
+		Equations.finite(Coordinates3f.lift(origin));
+		Equations.direction(Coordinates3f.lift(displacement));
 		this.origin.set(origin);
 		this.direction.set(displacement);
 		return this;

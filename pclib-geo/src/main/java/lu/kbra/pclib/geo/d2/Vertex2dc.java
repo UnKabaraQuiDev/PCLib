@@ -4,11 +4,14 @@ import org.joml.Vector2d;
 import org.joml.Vector2dc;
 import org.joml.Vector2fc;
 
+import lu.kbra.pclib.geo.result.None;
+import lu.kbra.pclib.geo.result.Result2;
+
 public interface Vertex2dc extends Vector2dc, Shape2dc {
 
 	@Override
 	default boolean contains(final Vector2dc point) {
-		return this.distance(point) <= Intersections2d.EPSILON;
+		return this.distance(point) <= Coordinates2d.EPSILON;
 	}
 
 	default Vertex2d sub(final double x, final double y, final Vertex2d destination) {
@@ -134,5 +137,9 @@ public interface Vertex2dc extends Vector2dc, Shape2dc {
 	default Vertex2d absolute(final Vertex2d destination) {
 		this.absolute((Vector2d) destination);
 		return destination;
+	}
+
+	default Result2<None, Vertex2d> intersections(final Shape2dc other) {
+		return other.intersections(this);
 	}
 }

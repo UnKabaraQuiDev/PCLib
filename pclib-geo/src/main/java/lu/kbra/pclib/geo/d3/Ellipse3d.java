@@ -17,16 +17,16 @@ public class Ellipse3d implements Ellipse3dc {
 	}
 
 	public Ellipse3d set(final Vector3dc center, final Vector3dc normal, final Vector3dc axisU, final double radiusU, final double radiusV) {
-		Equations.finite(Intersections3d.lift(center));
+		Equations.finite(Coordinates3d.lift(center));
 		Equations.radius(radiusU);
 		Equations.radius(radiusV);
-		final Vector3d unitNormal = Equations.unit(Intersections3d.lift(normal));
-		final Vector3d unitAxis = Equations.tangent(unitNormal, Intersections3d.lift(axisU), Intersections3d.EPSILON);
+		final Vector3d unitNormal = Equations.unit(Coordinates3d.lift(normal));
+		final Vector3d unitAxis = Equations.tangent(unitNormal, Coordinates3d.lift(axisU), Coordinates3d.EPSILON);
 		this.center.set(center);
 		this.radiusU = radiusU;
 		this.radiusV = radiusV;
-		this.normal.set(Intersections3d.lower(unitNormal));
-		this.axisU.set(Intersections3d.lower(unitAxis));
+		this.normal.set(Coordinates3d.lower(unitNormal));
+		this.axisU.set(Coordinates3d.lower(unitAxis));
 		return this;
 	}
 

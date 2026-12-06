@@ -16,8 +16,8 @@ public class Line2f implements Line2fc {
 
 	public Line2f set(final Vector2fc origin, final Vector2fc direction) {
 		final Vector2f displacement = new Vector2f(direction);
-		Equations.finite(Intersections2f.lift(origin));
-		Equations.direction(Intersections2f.lift(displacement));
+		Equations.finite(Coordinates2f.lift(origin));
+		Equations.direction(Coordinates2f.lift(displacement));
 		this.origin.set(origin);
 		this.direction.set(displacement);
 		return this;

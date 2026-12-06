@@ -18,16 +18,16 @@ public class Ellipse3f implements Ellipse3fc {
 	}
 
 	public Ellipse3f set(final Vector3fc center, final Vector3fc normal, final Vector3fc axisU, final float radiusU, final float radiusV) {
-		Equations.finite(Intersections3f.lift(center));
+		Equations.finite(Coordinates3f.lift(center));
 		Equations.radius(radiusU);
 		Equations.radius(radiusV);
-		final Vector3d unitNormal = Equations.unit(Intersections3f.lift(normal));
-		final Vector3d unitAxis = Equations.tangent(unitNormal, Intersections3f.lift(axisU), Intersections3f.EPSILON);
+		final Vector3d unitNormal = Equations.unit(Coordinates3f.lift(normal));
+		final Vector3d unitAxis = Equations.tangent(unitNormal, Coordinates3f.lift(axisU), Coordinates3f.EPSILON);
 		this.center.set(center);
 		this.radiusU = radiusU;
 		this.radiusV = radiusV;
-		this.normal.set(Intersections3f.lower(unitNormal));
-		this.axisU.set(Intersections3f.lower(unitAxis));
+		this.normal.set(Coordinates3f.lower(unitNormal));
+		this.axisU.set(Coordinates3f.lower(unitAxis));
 		return this;
 	}
 

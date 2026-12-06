@@ -16,8 +16,8 @@ public class Ray2d implements Ray2dc {
 
 	public Ray2d set(final Vector2dc origin, final Vector2dc direction) {
 		final Vector2d displacement = new Vector2d(direction);
-		Equations.finite(Intersections2d.lift(origin));
-		Equations.direction(Intersections2d.lift(displacement));
+		Equations.finite(Coordinates2d.lift(origin));
+		Equations.direction(Coordinates2d.lift(displacement));
 		this.origin.set(origin);
 		this.direction.set(displacement);
 		return this;

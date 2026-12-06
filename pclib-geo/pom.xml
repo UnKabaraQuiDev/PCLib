@@ -21,6 +21,14 @@
 			<version>1.10.8</version>
 		</dependency>
 		<dependency>
+			<groupId>lu.kbra</groupId>
+			<artifactId>pclib-datastruct</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>lu.kbra</groupId>
+			<artifactId>pclib-function</artifactId>
+		</dependency>
+		<dependency>
 			<groupId>org.junit.jupiter</groupId>
 			<artifactId>junit-jupiter-api</artifactId>
 			<scope>test</scope>

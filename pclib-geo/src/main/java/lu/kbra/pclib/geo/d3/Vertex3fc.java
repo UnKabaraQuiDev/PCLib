@@ -3,11 +3,14 @@ package lu.kbra.pclib.geo.d3;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
+import lu.kbra.pclib.geo.result.None;
+import lu.kbra.pclib.geo.result.Result2;
+
 public interface Vertex3fc extends Vector3fc, Shape3fc {
 
 	@Override
 	default boolean contains(final Vector3fc point) {
-		return this.distance(point) <= Intersections3f.EPSILON;
+		return this.distance(point) <= Coordinates3f.EPSILON;
 	}
 
 	default Vertex3f sub(final Vector3fc other, final Vertex3f destination) {
@@ -188,5 +191,9 @@ public interface Vertex3fc extends Vector3fc, Shape3fc {
 	default Vertex3f round(final Vertex3f destination) {
 		this.round((Vector3f) destination);
 		return destination;
+	}
+
+	default Result2<None, Vertex3f> intersections(final Shape3fc other) {
+		return other.intersections(this);
 	}
 }

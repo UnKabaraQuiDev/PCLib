@@ -15,10 +15,10 @@ public class Plane3d implements Plane3dc {
 	}
 
 	public Plane3d set(final Vector3dc origin, final Vector3dc normal) {
-		Equations.finite(Intersections3d.lift(origin));
-		final Vector3d unitNormal = Equations.unit(Intersections3d.lift(normal));
+		Equations.finite(Coordinates3d.lift(origin));
+		final Vector3d unitNormal = Equations.unit(Coordinates3d.lift(normal));
 		this.origin.set(origin);
-		this.normal.set(Intersections3d.lower(unitNormal));
+		this.normal.set(Coordinates3d.lower(unitNormal));
 		return this;
 	}
 

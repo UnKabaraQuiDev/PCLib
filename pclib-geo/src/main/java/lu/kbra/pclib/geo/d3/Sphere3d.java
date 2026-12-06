@@ -14,7 +14,7 @@ public class Sphere3d implements Sphere3dc {
 	}
 
 	public Sphere3d set(final Vector3dc center, final double radius) {
-		Equations.finite(Intersections3d.lift(center));
+		Equations.finite(Coordinates3d.lift(center));
 		Equations.radius(radius);
 		this.center.set(center);
 		this.radius = radius;

@@ -3,11 +3,14 @@ package lu.kbra.pclib.geo.d2;
 import org.joml.Vector2f;
 import org.joml.Vector2fc;
 
+import lu.kbra.pclib.geo.result.None;
+import lu.kbra.pclib.geo.result.Result2;
+
 public interface Vertex2fc extends Vector2fc, Shape2fc {
 
 	@Override
 	default boolean contains(final Vector2fc point) {
-		return this.distance(point) <= Intersections2f.EPSILON;
+		return this.distance(point) <= Coordinates2f.EPSILON;
 	}
 
 	default Vertex2f sub(final Vector2fc other, final Vertex2f destination) {
@@ -118,5 +121,9 @@ public interface Vertex2fc extends Vector2fc, Shape2fc {
 	default Vertex2f absolute(final Vertex2f destination) {
 		this.absolute((Vector2f) destination);
 		return destination;
+	}
+
+	default Result2<None, Vertex2f> intersections(final Shape2fc other) {
+		return other.intersections(this);
 	}
 }

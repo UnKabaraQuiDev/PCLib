@@ -17,14 +17,14 @@ public class Ellipse2f implements Ellipse2fc {
 	}
 
 	public Ellipse2f set(final Vector2fc center, final Vector2fc axisU, final float radiusU, final float radiusV) {
-		Equations.finite(Intersections2f.lift(center));
+		Equations.finite(Coordinates2f.lift(center));
 		Equations.radius(radiusU);
 		Equations.radius(radiusV);
-		final Vector3d unitAxis = Equations.unit(Intersections2f.lift(axisU));
+		final Vector3d unitAxis = Equations.unit(Coordinates2f.lift(axisU));
 		this.center.set(center);
 		this.radiusU = radiusU;
 		this.radiusV = radiusV;
-		this.axisU.set(Intersections2f.lower(unitAxis));
+		this.axisU.set(Coordinates2f.lower(unitAxis));
 		return this;
 	}
 

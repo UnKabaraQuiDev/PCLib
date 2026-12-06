@@ -1,10 +1,11 @@
 package lu.kbra.pclib.geo.d2;
 
-import java.util.Optional;
+import java.util.List;
 
 import org.joml.Vector2fc;
 
-import lu.kbra.pclib.geo.GeometryTolerance;
+import lu.kbra.pclib.geo.result.None;
+import lu.kbra.pclib.geo.result.Result3;
 
 public interface Linear2fc extends Shape2fc {
 
@@ -23,20 +24,23 @@ public interface Linear2fc extends Shape2fc {
 
 	/** Signed Cartesian distance from the infinite supporting line. */
 	default double cartesianValue(final Vector2fc point) {
-		return Intersections2f.line(this).signedDistance2D(Intersections2f.lift(point));
-	}
-
-	/** Returns a vertex, segment, ray, or line according to the shape of the intersection. */
-	default Optional<Shape2fc> intersection(final Linear2fc other) {
-		return this.intersection(other, GeometryTolerance.FLOAT);
-	}
-
-	default Optional<Shape2fc> intersection(final Linear2fc other, final GeometryTolerance tolerance) {
-		return Intersections2f.linearIntersection(this, other, tolerance);
+		return Coordinates2f.line(this).signedDistance2D(Coordinates2f.lift(point));
 	}
 
 	@Override
 	default boolean contains(final Vector2fc point) {
-		return Intersections2f.line(this).contains(Intersections2f.lift(point), Intersections2f.EPSILON);
+		return Coordinates2f.line(this).contains(Coordinates2f.lift(point), Coordinates2f.EPSILON);
+	}
+
+	default Result3<None, Vertex2f, List<Vertex2f>> intersections(final Circle2fc other) {
+		return other.intersections(this);
+	}
+
+	default Result3<None, Vertex2f, List<Vertex2f>> intersections(final Ellipse2fc other) {
+		return other.intersections(this);
+	}
+
+	default Result3<None, Vertex2f, Segment2f> intersections(final Disk2fc other) {
+		return other.intersections(this);
 	}
 }

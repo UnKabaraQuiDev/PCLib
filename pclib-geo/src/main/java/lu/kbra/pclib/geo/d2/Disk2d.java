@@ -14,7 +14,7 @@ public class Disk2d implements Disk2dc {
 	}
 
 	public Disk2d set(final Vector2dc center, final double radius) {
-		Equations.finite(Intersections2d.lift(center));
+		Equations.finite(Coordinates2d.lift(center));
 		Equations.radius(radius);
 		this.center.set(center);
 		this.radius = radius;

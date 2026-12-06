@@ -16,10 +16,10 @@ public class Plane3f implements Plane3fc {
 	}
 
 	public Plane3f set(final Vector3fc origin, final Vector3fc normal) {
-		Equations.finite(Intersections3f.lift(origin));
-		final Vector3d unitNormal = Equations.unit(Intersections3f.lift(normal));
+		Equations.finite(Coordinates3f.lift(origin));
+		final Vector3d unitNormal = Equations.unit(Coordinates3f.lift(normal));
 		this.origin.set(origin);
-		this.normal.set(Intersections3f.lower(unitNormal));
+		this.normal.set(Coordinates3f.lower(unitNormal));
 		return this;
 	}
 

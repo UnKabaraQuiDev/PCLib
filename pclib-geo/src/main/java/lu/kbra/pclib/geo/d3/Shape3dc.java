@@ -1,15 +1,15 @@
 package lu.kbra.pclib.geo.d3;
 
-import java.util.List;
-
 import org.joml.Vector3dc;
+
+import lu.kbra.pclib.geo.result.None;
+import lu.kbra.pclib.geo.result.Result2;
 
 public interface Shape3dc {
 
 	boolean contains(Vector3dc point);
 
-	/** Returns isolated intersection points. Continuous or unsupported cases throw. */
-	default List<Vertex3d> intersections(final Shape3dc other) {
-		return Intersections3d.between(this, other);
+	default Result2<None, Vertex3d> intersections(final Vertex3dc point) {
+		return this.contains(point) ? Result2.second(new Vertex3d(point)) : Result2.first(None.INSTANCE);
 	}
 }

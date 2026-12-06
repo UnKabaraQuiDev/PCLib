@@ -26,7 +26,7 @@ class GeometryScaleTest {
 		for (final double radius : new double[] { 1e-170, 1e170 }) {
 			final Sphere3d sphere = new Sphere3d(new Vector3d(), radius);
 			final Line3d spatial = new Line3d(new Vector3d(), new Vector3d(1, 0, 0));
-			final List<Vertex3d> spatialPoints = spatial.intersections(sphere);
+			final List<Vertex3d> spatialPoints = spatial.intersections(sphere).thirdOption().get();
 			assertEquals(2, spatialPoints.size());
 			assertEquals(-1, spatialPoints.get(0).x() / radius, 1e-10);
 			assertEquals(1, spatialPoints.get(1).x() / radius, 1e-10);
@@ -34,7 +34,7 @@ class GeometryScaleTest {
 
 			final Ellipse2d ellipse = new Ellipse2d(new Vector2d(), new Vector2d(1, 0), radius, 2 * radius);
 			final Line2d planar = new Line2d(new Vector2d(), new Vector2d(1, 0));
-			final List<Vertex2d> planarPoints = planar.intersections(ellipse);
+			final List<Vertex2d> planarPoints = planar.intersections(ellipse).thirdOption().get();
 			assertEquals(2, planarPoints.size());
 			assertEquals(-1, planarPoints.get(0).x() / radius, 1e-10);
 			assertEquals(1, planarPoints.get(1).x() / radius, 1e-10);
@@ -46,7 +46,7 @@ class GeometryScaleTest {
 		final Circle2f circle = new Circle2f(new Vector2f(), 1);
 		final Line2f roundedTangent = new Line2f(new Vector2f(0, Math.nextUp(1f)), new Vector2f(1, 0));
 		final Line2f miss = new Line2f(new Vector2f(0, 1.001f), new Vector2f(1, 0));
-		assertEquals(1, circle.intersections(roundedTangent).size());
-		assertTrue(circle.intersections(miss).isEmpty());
+		assertTrue(circle.intersections(roundedTangent).secondOption().isPresent());
+		assertTrue(circle.intersections(miss).firstOption().isPresent());
 	}
 }

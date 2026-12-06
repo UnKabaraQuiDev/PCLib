@@ -17,14 +17,14 @@ public class Ellipse2d implements Ellipse2dc {
 	}
 
 	public Ellipse2d set(final Vector2dc center, final Vector2dc axisU, final double radiusU, final double radiusV) {
-		Equations.finite(Intersections2d.lift(center));
+		Equations.finite(Coordinates2d.lift(center));
 		Equations.radius(radiusU);
 		Equations.radius(radiusV);
-		final Vector3d unitAxis = Equations.unit(Intersections2d.lift(axisU));
+		final Vector3d unitAxis = Equations.unit(Coordinates2d.lift(axisU));
 		this.center.set(center);
 		this.radiusU = radiusU;
 		this.radiusV = radiusV;
-		this.axisU.set(Intersections2d.lower(unitAxis));
+		this.axisU.set(Coordinates2d.lower(unitAxis));
 		return this;
 	}
 

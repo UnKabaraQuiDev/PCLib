@@ -14,7 +14,7 @@ public class Sphere3f implements Sphere3fc {
 	}
 
 	public Sphere3f set(final Vector3fc center, final float radius) {
-		Equations.finite(Intersections3f.lift(center));
+		Equations.finite(Coordinates3f.lift(center));
 		Equations.radius(radius);
 		this.center.set(center);
 		this.radius = radius;

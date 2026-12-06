@@ -30,13 +30,13 @@ public interface Conic2dc extends Shape2dc {
 
 	/** Evaluates the normalized Cartesian conic equation in the local plane. */
 	default double cartesianValue(final Vector2dc point) {
-		return Equations.ellipseValue(Intersections2d.lift(this.center()), Intersections2d.lift(this.axisU()),
-				Intersections2d.lift(this.axisV()), this.radiusU(), this.radiusV(), Intersections2d.lift(point));
+		return Equations.ellipseValue(Coordinates2d.lift(this.center()), Coordinates2d.lift(this.axisU()),
+				Coordinates2d.lift(this.axisV()), this.radiusU(), this.radiusV(), Coordinates2d.lift(point));
 	}
 
 	@Override
 	default boolean contains(final Vector2dc point) {
 		final double value = this.cartesianValue(point);
-		return this.filled() ? value <= Intersections2d.EPSILON : Math.abs(value) <= Intersections2d.EPSILON;
+		return this.filled() ? value <= Coordinates2d.EPSILON : Math.abs(value) <= Coordinates2d.EPSILON;
 	}
 }

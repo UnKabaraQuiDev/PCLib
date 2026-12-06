@@ -14,7 +14,7 @@ public class Circle2f implements Circle2fc {
 	}
 
 	public Circle2f set(final Vector2fc center, final float radius) {
-		Equations.finite(Intersections2f.lift(center));
+		Equations.finite(Coordinates2f.lift(center));
 		Equations.radius(radius);
 		this.center.set(center);
 		this.radius = radius;

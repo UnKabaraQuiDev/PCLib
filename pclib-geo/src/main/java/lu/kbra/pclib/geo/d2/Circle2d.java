@@ -14,7 +14,7 @@ public class Circle2d implements Circle2dc {
 	}
 
 	public Circle2d set(final Vector2dc center, final double radius) {
-		Equations.finite(Intersections2d.lift(center));
+		Equations.finite(Coordinates2d.lift(center));
 		Equations.radius(radius);
 		this.center.set(center);
 		this.radius = radius;

@@ -1,15 +1,15 @@
 package lu.kbra.pclib.geo.d2;
 
-import java.util.List;
-
 import org.joml.Vector2dc;
+
+import lu.kbra.pclib.geo.result.None;
+import lu.kbra.pclib.geo.result.Result2;
 
 public interface Shape2dc {
 
 	boolean contains(Vector2dc point);
 
-	/** Returns isolated intersection points. Continuous or unsupported cases throw. */
-	default List<Vertex2d> intersections(final Shape2dc other) {
-		return Intersections2d.between(this, other);
+	default Result2<None, Vertex2d> intersections(final Vertex2dc point) {
+		return this.contains(point) ? Result2.second(new Vertex2d(point)) : Result2.first(None.INSTANCE);
 	}
 }

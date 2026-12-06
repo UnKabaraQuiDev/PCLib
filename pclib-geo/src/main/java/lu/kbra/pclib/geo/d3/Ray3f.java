@@ -16,8 +16,8 @@ public class Ray3f implements Ray3fc {
 
 	public Ray3f set(final Vector3fc origin, final Vector3fc direction) {
 		final Vector3f displacement = new Vector3f(direction);
-		Equations.finite(Intersections3f.lift(origin));
-		Equations.direction(Intersections3f.lift(displacement));
+		Equations.finite(Coordinates3f.lift(origin));
+		Equations.direction(Coordinates3f.lift(displacement));
 		this.origin.set(origin);
 		this.direction.set(displacement);
 		return this;
