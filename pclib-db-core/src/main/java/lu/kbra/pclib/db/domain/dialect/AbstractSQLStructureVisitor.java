@@ -695,22 +695,9 @@ public abstract class AbstractSQLStructureVisitor implements SQLStructureVisitor
 
 	@Override
 	public <B extends AbstractDBTable<T>, T extends DatabaseEntry> String safeInsert(final B table, final String[] columns) {
-		final StringBuilder sbKeys = new StringBuilder();
-		final StringBuilder sbValues = new StringBuilder(3 * columns.length);
-		for (int i = 0; i < columns.length; i++) {
-			final String column = columns[i];
-			if (i == columns.length - 1) {
-				sbKeys.append(this.qualifiedName(column));
-				sbValues.append("?");
-			} else {
-				sbKeys.append(this.qualifiedName(column)).append(", ");
-				sbValues.append("?, ");
-			}
-		}
-		return String.format("INSERT INTO %s (%s) VALUES (%s);",
-				table.getStructure().getQualifiedName(),
-				sbKeys.toString(),
-				sbValues.toString());
+		final String[] values = new String[columns.length];
+		Arrays.fill(values, "?");
+		return this.safeInsertExpr(table, columns, values);
 	}
 
 	@Override

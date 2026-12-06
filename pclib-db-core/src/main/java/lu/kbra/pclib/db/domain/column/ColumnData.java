@@ -99,6 +99,14 @@ public class ColumnData implements Cloneable, StructureNameOwner, HintsOwner, Ma
 		return this.hasHint(DefaultColumnHints.AUTO_INCREMENT) && this.getBooleanHint(DefaultColumnHints.AUTO_INCREMENT);
 	}
 
+	public boolean hasInsertExpression() {
+		return this.hasHint(DefaultColumnHints.INSERT_EXPR);
+	}
+
+	public boolean needsInsertExpressionValue() {
+		return this.getHint(DefaultColumnHints.INSERT_EXPR_VALUE, true);
+	}
+
 	public boolean hasUpdateExpression() {
 		return this.hasHint(DefaultColumnHints.UPDATE_EXPR);
 	}

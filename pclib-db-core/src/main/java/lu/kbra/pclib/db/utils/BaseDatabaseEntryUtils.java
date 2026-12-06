@@ -492,39 +492,41 @@ public class BaseDatabaseEntryUtils implements DatabaseEntryUtils, TreeStringCon
 		Objects.requireNonNull(data, "data is null.");
 		Objects.requireNonNull(table, "table is null.");
 
-		final String[] columns = Arrays.stream(this.getInsertColumns(table)).filter(column -> {
-			final StorageBinding storageBinding = column.getStorageBinding();
-			final Object value = storageBinding.get(data);
+		final ColumnData[] insertColumns = Arrays.stream(this.getInsertColumns(table))
+				.filter(column -> !this.usesInsertDefault(column, data))
+				.toArray(ColumnData[]::new);
+		final String[] columns = Arrays.stream(insertColumns).map(ColumnData::getLocalName).toArray(String[]::new);
+		if (Arrays.stream(insertColumns).noneMatch(ColumnData::hasInsertExpression)) {
+			return this.structureVisitor.safeInsert(table, columns);
+		}
 
-			if (value == null && column.hasDefaultValue()) {
-				return false;
-			}
-
-			return true;
-		}).map(ColumnData::getLocalName).toArray(String[]::new);
-
-		return this.structureVisitor.safeInsert(table, columns);
+		final String[] expressions = Arrays.stream(insertColumns)
+				.map(column -> column.getHint(DefaultColumnHints.INSERT_EXPR, "?"))
+				.toArray(String[]::new);
+		return this.structureVisitor.safeInsertExpr(table, columns, expressions);
 	}
 
 	@Override
 	public <T extends DatabaseEntry> BitSet computeInsertColumnMask(final AbstractDBTable<? extends T> table, final T data) {
 		final ColumnData[] insertColumns = this.getInsertColumns(table);
-
 		final BitSet columnMask = new BitSet();
 
 		for (int i = 0; i < insertColumns.length; i++) {
 			final ColumnData column = insertColumns[i];
-			final StorageBinding storageBinding = column.getStorageBinding();
-
-			final Object value = storageBinding.get(data);
-
-			// Include the column unless it should use the DB default
-			if (!(value == null && column.hasDefaultValue())) {
+			if (!this.usesInsertDefault(column, data)) {
 				columnMask.set(i);
 			}
 		}
 
 		return columnMask;
+	}
+
+	private boolean usesInsertDefault(final ColumnData column, final DatabaseEntry data) {
+		return this.canUseInsertDefault(column) && column.getStorageBinding().get(data) == null;
+	}
+
+	private boolean canUseInsertDefault(final ColumnData column) {
+		return column.hasDefaultValue() && !column.hasInsertExpression();
 	}
 
 	@Override
@@ -778,11 +780,13 @@ public class BaseDatabaseEntryUtils implements DatabaseEntryUtils, TreeStringCon
 
 		int index = 1;
 		for (final ColumnData columnData : this.getInsertColumns(table)) {
+			if (columnData.hasInsertExpression() && !columnData.needsInsertExpressionValue()) {
+				continue;
+			}
+
 			final StorageBinding storageBinding = columnData.getStorageBinding();
-
 			final Object value = storageBinding.get(data);
-
-			if (value == null && columnData.hasDefaultValue()) {
+			if (value == null && this.canUseInsertDefault(columnData)) {
 				continue;
 			}
 
@@ -961,7 +965,8 @@ public class BaseDatabaseEntryUtils implements DatabaseEntryUtils, TreeStringCon
 				final Object value = storageBinding.get(data);
 				final ColumnType<Object, ?> type = column.getType();
 
-				type.store(stmt, index++, value);
+				type.store(stmt, index, value);
+				index += type.storeLength(index, value);
 			}
 
 			for (final ColumnData column : this.getPrimaryKeys(table)) {

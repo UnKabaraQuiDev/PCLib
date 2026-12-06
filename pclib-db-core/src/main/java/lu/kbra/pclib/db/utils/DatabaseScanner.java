@@ -692,6 +692,11 @@ public class DatabaseScanner implements TreeStringConvertible {
 				columnData.getHints().put(DefaultColumnHints.DEFAULT_VALUE, defaultValue);
 			}
 
+			if (columnData.hasInsertExpression()) {
+				final String expression = this.computeExpression(instance, Optional.of(columnData), columnData.getStringHint(DefaultColumnHints.INSERT_EXPR));
+				columnData.getHints().put(DefaultColumnHints.INSERT_EXPR, expression);
+			}
+
 			if (columnData.hasUpdateExpression()) {
 				String updateExpr = columnData.getStringHint(DefaultColumnHints.UPDATE_EXPR);
 				updateExpr = this.computeExpression(instance, Optional.of(columnData), updateExpr);
