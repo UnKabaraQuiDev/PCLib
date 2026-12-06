@@ -57,7 +57,7 @@ public class QueryableTemplateFactoryBean<T extends SQLQueryable<?>> implements 
 				args[i] = this.beanFactory.resolveDependency(desc, name);
 			}
 
-			dbProxy = (T) ctor.newInstance(args);
+			dbProxy = SpringQueryableFactorySupport.create(this.beanFactory, this.repositoryClass, ctor, args);
 		}
 
 		dbProxy.getCustomHints().putAll(this.template.getHints());

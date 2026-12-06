@@ -1,9 +1,10 @@
 package lu.kbra.pclib.db.intercept;
 
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.HashMap;
-import java.util.IdentityHashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 
@@ -26,9 +27,9 @@ public class SharedQueryMethodInterceptor implements QueryMethodInterceptor {
 	public static final String QUERY_ID = "QA_QUERY_ID";
 	protected static final AtomicInteger COUNTER = new AtomicInteger(0);
 
-	protected final Map<Method, Boolean> skip = new IdentityHashMap<>();
-	protected final Map<Integer, Map<Method, QueryStructure>> queryStructures = new HashMap<>();
-	protected final Map<Integer, Map<Method, Function<Object[], ?>>> queries = new HashMap<>();
+	protected final Map<Method, Boolean> skip = new ConcurrentHashMap<>();
+	protected final Map<Integer, Map<Method, QueryStructure>> queryStructures = new ConcurrentHashMap<>();
+	protected final Map<Integer, Map<Method, Function<Object[], ?>>> queries = new ConcurrentHashMap<>();
 
 	@Override
 	public Object intercept(final Object obj, final Method method, final Object[] args, final MethodProxy proxy) throws Throwable {
@@ -87,29 +88,16 @@ public class SharedQueryMethodInterceptor implements QueryMethodInterceptor {
 		final Map<Method, QueryStructure> structures = new HashMap<>();
 		final Map<Method, Function<Object[], ?>> functions = new HashMap<>();
 
-		for (final Method method : repositoryInterface.getDeclaredMethods()) {
-			if (AnnotatedElementUtils.hasAnnotation(method, Query.class)) {
-				final QueryStructure structure = proxyDatabaseEntryUtils.getQueryFunctionProvider()
-						.buildMethodQueryStructure(delegate, new HashMap<>(), method);
-
-				structures.put(method, structure);
-
-				final Function<Object[], ?> function = proxyDatabaseEntryUtils.getQueryFunctionProvider()
-						.buildMethodQueryFunction(delegate, method, structure);
-
-				functions.put(method, function);
+		for (final Method method : QueryMethodDispatcher.queryMethods(repositoryInterface).values()) {
+			final int modifiers = method.getModifiers();
+			if (Modifier.isPrivate(modifiers) || Modifier.isStatic(modifiers)
+					|| Modifier.isFinal(modifiers)) {
+				continue;
 			}
-		}
-
-		for (final Class<?> topInterface : repositoryInterface.getInterfaces()) {
-			for (final Method method : topInterface.getDeclaredMethods()) {
-				if (AnnotatedElementUtils.hasAnnotation(method, Query.class)) {
-					final Function<Object[], ?> function = proxyDatabaseEntryUtils.getQueryFunctionProvider()
-							.buildMethodQueryFunction(delegate, method);
-
-					functions.put(method, function);
-				}
-			}
+			final QueryStructure structure = proxyDatabaseEntryUtils.getQueryFunctionProvider()
+					.buildMethodQueryStructure(delegate, new HashMap<>(), method);
+			structures.put(method, structure);
+			functions.put(method, proxyDatabaseEntryUtils.getQueryFunctionProvider().buildMethodQueryFunction(delegate, method, structure));
 		}
 
 		this.queryStructures.put(id, structures);

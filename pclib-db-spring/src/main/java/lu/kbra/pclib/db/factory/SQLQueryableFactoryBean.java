@@ -53,7 +53,7 @@ public class SQLQueryableFactoryBean<T extends SQLQueryable<?>> implements Facto
 				args[i] = this.beanFactory.resolveDependency(desc, name);
 			}
 
-			dbProxy = (T) ctor.newInstance(args);
+			dbProxy = SpringQueryableFactorySupport.create(this.beanFactory, this.repositoryClass, ctor, args);
 		}
 
 		this.beanFactory.autowireBean(dbProxy);

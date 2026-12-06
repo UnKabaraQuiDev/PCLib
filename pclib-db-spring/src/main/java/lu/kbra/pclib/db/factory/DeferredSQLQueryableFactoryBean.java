@@ -7,43 +7,41 @@ import java.lang.reflect.Modifier;
 import java.lang.reflect.Parameter;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
-import java.util.Arrays;
 
 import org.springframework.beans.factory.FactoryBean;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.config.AutowireCapableBeanFactory;
 import org.springframework.beans.factory.config.DependencyDescriptor;
-import org.springframework.cglib.proxy.Enhancer;
 import org.springframework.core.MethodParameter;
 
 import lu.kbra.pclib.db.impl.DeferredSQLQueryable;
 import lu.kbra.pclib.db.impl.SQLQueryable;
 import lu.kbra.pclib.db.intercept.QueryMethodInterceptor;
-import lu.kbra.pclib.db.table.DeferredDatabaseTable;
-import lu.kbra.pclib.db.view.DeferredDatabaseView;
 
 public class DeferredSQLQueryableFactoryBean<T extends DeferredSQLQueryable<?>> implements FactoryBean<T> {
 
 	private final AutowireCapableBeanFactory beanFactory;
 	private final Class<T> repositoryClass;
-	private final QueryMethodInterceptor interceptor;
 
+	@Autowired
 	public DeferredSQLQueryableFactoryBean(
 			final Class<T> repositoryClass,
-			final QueryMethodInterceptor interceptor,
 			final AutowireCapableBeanFactory beanFactory) {
 		this.beanFactory = beanFactory;
 		this.repositoryClass = repositoryClass;
-		this.interceptor = interceptor;
+	}
+
+	@Deprecated
+	public DeferredSQLQueryableFactoryBean(final Class<T> repositoryClass, final QueryMethodInterceptor interceptor,
+			final AutowireCapableBeanFactory beanFactory) {
+		this(repositoryClass, beanFactory);
 	}
 
 	@Override
 	public T getObject() throws Exception {
-		final Enhancer enhancer = new Enhancer();
 		if (!Modifier.isAbstract(this.repositoryClass.getModifiers())) {
 			throw new IllegalArgumentException("Repository class must be abstract to be proxied: " + this.repositoryClass);
 		}
-		enhancer.setSuperclass(this.repositoryClass);
-		enhancer.setCallback(this.interceptor);
 
 		final T dbProxy;
 
@@ -84,15 +82,7 @@ public class DeferredSQLQueryableFactoryBean<T extends DeferredSQLQueryable<?>> 
 				args[i] = this.beanFactory.resolveDependency(descriptor, null);
 			}
 
-			dbProxy = (T) enhancer.create(Arrays.stream(params).map(Parameter::getType).toArray(Class<?>[]::new), args);
-		}
-
-		if (DeferredDatabaseView.class.isAssignableFrom(this.repositoryClass)) {
-			((DeferredDatabaseView) dbProxy).init(this.repositoryClass, this.interceptor);
-		} else if (DeferredDatabaseTable.class.isAssignableFrom(this.repositoryClass)) {
-			((DeferredDatabaseTable) dbProxy).init(null, this.repositoryClass, this.interceptor);
-		} else {
-			throw new IllegalArgumentException("Repository class must extend DeferredDatabase(View|Table): " + this.repositoryClass);
+			dbProxy = SpringQueryableFactorySupport.create(this.beanFactory, this.repositoryClass, ctor, args);
 		}
 
 		this.beanFactory.autowireBean(dbProxy);

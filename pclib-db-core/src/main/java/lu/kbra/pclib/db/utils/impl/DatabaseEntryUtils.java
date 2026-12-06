@@ -1,8 +1,10 @@
 package lu.kbra.pclib.db.utils.impl;
 
 import java.lang.reflect.AnnotatedType;
+import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.lang.reflect.Parameter;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -29,6 +31,7 @@ import lu.kbra.pclib.db.domain.dialect.SQLFunctionResolver;
 import lu.kbra.pclib.db.domain.dialect.SQLStructureVisitor;
 import lu.kbra.pclib.db.domain.table.SQLQueryableStructure;
 import lu.kbra.pclib.db.exception.NoNameException;
+import lu.kbra.pclib.db.factory.QueryableFactory;
 import lu.kbra.pclib.db.impl.DatabaseEntry;
 import lu.kbra.pclib.db.impl.SQLQueryable;
 import lu.kbra.pclib.db.table.AbstractDBTable;
@@ -345,6 +348,26 @@ public interface DatabaseEntryUtils extends DatabaseEntryUtilsOptionsOwner {
 		}
 
 		return isNull;
+	}
+
+	default QueryableFactory getQueryableFactory(final Class<? extends SQLQueryable<?>> type) {
+		if (Modifier.isAbstract(type.getModifiers())) {
+			throw new IllegalStateException(
+					"Queryable proxies are disabled for " + type.getName() + ". Use a ProxyDatabaseEntryUtils instead.");
+		}
+		return QueryableFactory.REFLECTIVE;
+	}
+
+	default <T extends SQLQueryable<?>> T createQueryable(final Class<T> type, final Object... arguments) {
+		return this.getQueryableFactory(type).create(type, arguments);
+	}
+
+	default <T extends SQLQueryable<?>> T
+			createQueryable(final Class<T> type, final Constructor<?> constructor, final Object... arguments) {
+		return this.getQueryableFactory(type).create(type, constructor, arguments);
+	}
+
+	default void initializeQueryable(final SQLQueryable<?> queryable) {
 	}
 
 }

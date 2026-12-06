@@ -220,6 +220,8 @@ public class DatabaseScanner implements TreeStringConvertible {
 
 		if (this.databaseEntryUtils instanceof ProxyDatabaseEntryUtils) {
 			this.initQueries((ProxyDatabaseEntryUtils) this.databaseEntryUtils);
+			this.forScan.stream().map(ForScanQueryable::getQueryable).collect(Collectors.toList())
+					.forEach(instance -> instance.getDatabaseEntryUtils().initializeQueryable(instance));
 		}
 	}
 

@@ -47,6 +47,7 @@
 		<testcontainers-mysql.version>1.21.4</testcontainers-mysql.version>
 		<testcontainers-postgresql.version>1.21.4</testcontainers-postgresql.version>
 		<slf4j.version>2.0.20</slf4j.version>
+		<byte-buddy.version>1.17.8</byte-buddy.version>
 	</properties>
 
 	<developers>

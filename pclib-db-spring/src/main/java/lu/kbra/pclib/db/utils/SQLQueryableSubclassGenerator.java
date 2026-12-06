@@ -11,7 +11,6 @@ import java.lang.reflect.Modifier;
 import java.lang.reflect.Parameter;
 import java.lang.reflect.Type;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -35,9 +34,10 @@ import org.springframework.javapoet.TypeVariableName;
 
 import lu.kbra.pclib.PCUtils;
 import lu.kbra.pclib.db.annotations.query.Query;
+import lu.kbra.pclib.db.base.DeferredDatabase;
 import lu.kbra.pclib.db.domain.table.DefaultQueryHints;
 import lu.kbra.pclib.db.domain.table.meta.DefaultQueryableHints;
-import lu.kbra.pclib.db.impl.ProxySQLQueryable;
+import lu.kbra.pclib.db.factory.QueryableConstructors;
 import lu.kbra.pclib.db.query.ParamFunction;
 import lu.kbra.pclib.db.registrar.SQLQueryableRegistrar;
 import lu.kbra.pclib.db.table.DeferredDatabaseTable;
@@ -75,6 +75,7 @@ public final class SQLQueryableSubclassGenerator {
 						builder.superclass(ParameterizedTypeName.get(ClassName.get(superclass), TypeName.get(entryType)));
 						builder.addSuperinterface(TypeName.get(repositoryClass));
 						this.addInterfaceConstructor(builder, repositoryClass, superclass, isTemplate, templateName);
+						this.addConstructorMethodStubs(builder, repositoryClass);
 					} else {
 						builder.superclass(TypeName.get(repositoryClass));
 						this.addConstructors(builder, repositoryClass, isTemplate, templateName);
@@ -212,25 +213,16 @@ public final class SQLQueryableSubclassGenerator {
 			final Class<?> superclass,
 			final boolean isTemplate,
 			final String templateName) {
-		final Method factoryMethod = Arrays.stream(repositoryClass.getMethods())
-				.filter(method -> ProxySQLQueryable.METHOD_NAME.equals(method.getName()))
-				.findFirst()
-				.orElse(null);
-
+		final Method factoryMethod = QueryableConstructors.getConstructorMethod(repositoryClass);
 		final Constructor<?> constructor;
-
 		if (factoryMethod == null) {
-			constructor = Arrays.stream(superclass.getDeclaredConstructors())
-					.filter(candidate -> !Modifier.isPrivate(candidate.getModifiers()))
-					.findFirst()
-					.orElseThrow(() -> new IllegalStateException("No accessible constructor in " + superclass.getName()));
+			try {
+				constructor = superclass.getDeclaredConstructor(DeferredDatabase.class);
+			} catch (final NoSuchMethodException e) {
+				throw new IllegalStateException("No default database constructor in " + superclass.getName(), e);
+			}
 		} else {
-			constructor = Arrays.stream(superclass.getDeclaredConstructors())
-					.filter(candidate -> !Modifier.isPrivate(candidate.getModifiers()))
-					.filter(candidate -> candidate.getParameterCount() == factoryMethod.getParameterCount())
-					.findFirst()
-					.orElseThrow(() -> new IllegalStateException(
-							"No constructor in " + superclass.getName() + " has " + factoryMethod.getParameterCount() + " parameters"));
+			constructor = QueryableConstructors.getConstructor(superclass, factoryMethod);
 		}
 
 		final Parameter[] constructorParameters = constructor.getParameters();
@@ -277,6 +269,23 @@ public final class SQLQueryableSubclassGenerator {
 		generatedConstructor.addStatement("initQueries_()");
 
 		builder.addMethod(generatedConstructor.build());
+	}
+
+	private void addConstructorMethodStubs(final TypeSpec.Builder builder, final Class<?> repositoryClass) {
+		for (final Method method : repositoryClass.getMethods()) {
+			if (!QueryableConstructors.isConstructorMethod(method) || !Modifier.isAbstract(method.getModifiers())) {
+				continue;
+			}
+			final MethodSpec.Builder stub = MethodSpec.methodBuilder(method.getName()).addModifiers(PUBLIC)
+					.addAnnotation(Override.class).returns(void.class);
+			final Type[] types = method.getGenericParameterTypes();
+			for (int i = 0; i < types.length; i++) {
+				stub.addParameter(TypeName.get(types[i]), "arg" + i);
+			}
+			stub.addStatement("throw new $T($S)", UnsupportedOperationException.class,
+					"Queryable constructor methods are declarations only.");
+			builder.addMethod(stub.build());
+		}
 	}
 
 	private void addConstructorModifiers(final MethodSpec.Builder builder, final int modifiers) {
