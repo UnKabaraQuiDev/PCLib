@@ -16,6 +16,7 @@
 	<modules>
 		<module>pclib-common</module>
 		<module>pclib-datastruct</module>
+		<module>pclib-geo</module>
 		<module>pclib-function</module>
 		<module>pclib-awt</module>
 		<module>pclib-swing</module>
