@@ -48,7 +48,8 @@ public final class Result3<A, B, C> extends ReadOnlyTripletImpl<A, B, C> {
 		return this.get(this.selectedIndex);
 	}
 
-	public <T> T fold(final Function<? super A, ? extends T> first,
+	public <T> T fold(
+			final Function<? super A, ? extends T> first,
 			final Function<? super B, ? extends T> second,
 			final Function<? super C, ? extends T> third) {
 		switch (this.selectedIndex) {

@@ -2,9 +2,12 @@ package lu.kbra.pclib.geo.d3;
 
 import org.joml.Vector3fc;
 
-import lu.kbra.pclib.geo.internal.Equations;
+import lu.kbra.pclib.geo.equation.SphereEquation;
+import lu.kbra.pclib.geo.internal.VectorMath;
 
 public class Sphere3f implements Sphere3fc {
+
+	private SphereEquation cachedEquation;
 
 	private final Vertex3f center = new Vertex3f();
 	private float radius;
@@ -14,10 +17,11 @@ public class Sphere3f implements Sphere3fc {
 	}
 
 	public Sphere3f set(final Vector3fc center, final float radius) {
-		Equations.finite(Coordinates3f.lift(center));
-		Equations.radius(radius);
+		VectorMath.requireFinite(Coordinates3f.lift(center));
+		SphereEquation.validateRadius(radius);
 		this.center.set(center);
 		this.radius = radius;
+		this.cachedEquation = null;
 		return this;
 	}
 
@@ -29,5 +33,13 @@ public class Sphere3f implements Sphere3fc {
 	@Override
 	public float radius() {
 		return this.radius;
+	}
+
+	@Override
+	public SphereEquation equation() {
+		if (this.cachedEquation == null) {
+			this.cachedEquation = Sphere3fc.super.equation();
+		}
+		return this.cachedEquation;
 	}
 }

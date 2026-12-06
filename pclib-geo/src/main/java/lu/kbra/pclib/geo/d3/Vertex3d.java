@@ -11,7 +11,11 @@ import org.joml.Vector4dc;
 import org.joml.Vector4fc;
 import org.joml.Vector4ic;
 
+import lu.kbra.pclib.geo.equation.PointEquation;
+
 public class Vertex3d extends Vector3d implements Vertex3dc {
+
+	private transient PointEquation cachedEquation;
 
 	private static final long serialVersionUID = 1L;
 
@@ -34,66 +38,77 @@ public class Vertex3d extends Vector3d implements Vertex3dc {
 	@Override
 	public Vertex3d set(final Vector4dc other) {
 		super.set(other);
+		this.cachedEquation = null;
 		return this;
 	}
 
 	@Override
 	public Vertex3d set(final Vector4fc other) {
 		super.set(other);
+		this.cachedEquation = null;
 		return this;
 	}
 
 	@Override
 	public Vertex3d set(final Vector4ic other) {
 		super.set(other);
+		this.cachedEquation = null;
 		return this;
 	}
 
 	@Override
 	public Vertex3d set(final Vector3dc other) {
 		super.set(other);
+		this.cachedEquation = null;
 		return this;
 	}
 
 	@Override
 	public Vertex3d set(final Vector3ic other) {
 		super.set(other);
+		this.cachedEquation = null;
 		return this;
 	}
 
 	@Override
 	public Vertex3d set(final Vector2dc other, final double value) {
 		super.set(other, value);
+		this.cachedEquation = null;
 		return this;
 	}
 
 	@Override
 	public Vertex3d set(final Vector2ic other, final double value) {
 		super.set(other, value);
+		this.cachedEquation = null;
 		return this;
 	}
 
 	@Override
 	public Vertex3d set(final Vector3fc other) {
 		super.set(other);
+		this.cachedEquation = null;
 		return this;
 	}
 
 	@Override
 	public Vertex3d set(final Vector2fc other, final double value) {
 		super.set(other, value);
+		this.cachedEquation = null;
 		return this;
 	}
 
 	@Override
 	public Vertex3d set(final double value) {
 		super.set(value);
+		this.cachedEquation = null;
 		return this;
 	}
 
 	@Override
 	public Vertex3d set(final double x, final double y, final double z) {
 		super.set(x, y, z);
+		this.cachedEquation = null;
 		return this;
 	}
 
@@ -341,5 +356,13 @@ public class Vertex3d extends Vector3d implements Vertex3dc {
 	public Vertex3d round() {
 		super.round();
 		return this;
+	}
+
+	@Override
+	public PointEquation equation() {
+		if (this.cachedEquation == null || !this.cachedEquation.matches(this.x(), this.y(), this.z())) {
+			this.cachedEquation = Vertex3dc.super.equation();
+		}
+		return this.cachedEquation;
 	}
 }

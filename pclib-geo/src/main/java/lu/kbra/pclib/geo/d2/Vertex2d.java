@@ -8,7 +8,11 @@ import org.joml.Vector3dc;
 import org.joml.Vector3fc;
 import org.joml.Vector3ic;
 
+import lu.kbra.pclib.geo.equation.PointEquation;
+
 public class Vertex2d extends Vector2d implements Vertex2dc {
+
+	private transient PointEquation cachedEquation;
 
 	private static final long serialVersionUID = 1L;
 
@@ -31,48 +35,56 @@ public class Vertex2d extends Vector2d implements Vertex2dc {
 	@Override
 	public Vertex2d set(final double value) {
 		super.set(value);
+		this.cachedEquation = null;
 		return this;
 	}
 
 	@Override
 	public Vertex2d set(final double x, final double y) {
 		super.set(x, y);
+		this.cachedEquation = null;
 		return this;
 	}
 
 	@Override
 	public Vertex2d set(final Vector2dc other) {
 		super.set(other);
+		this.cachedEquation = null;
 		return this;
 	}
 
 	@Override
 	public Vertex2d set(final Vector2fc other) {
 		super.set(other);
+		this.cachedEquation = null;
 		return this;
 	}
 
 	@Override
 	public Vertex2d set(final Vector2ic other) {
 		super.set(other);
+		this.cachedEquation = null;
 		return this;
 	}
 
 	@Override
 	public Vertex2d set(final Vector3dc other) {
 		super.set(other);
+		this.cachedEquation = null;
 		return this;
 	}
 
 	@Override
 	public Vertex2d set(final Vector3fc other) {
 		super.set(other);
+		this.cachedEquation = null;
 		return this;
 	}
 
 	@Override
 	public Vertex2d set(final Vector3ic other) {
 		super.set(other);
+		this.cachedEquation = null;
 		return this;
 	}
 
@@ -236,5 +248,13 @@ public class Vertex2d extends Vector2d implements Vertex2dc {
 	public Vertex2d absolute() {
 		super.absolute();
 		return this;
+	}
+
+	@Override
+	public PointEquation equation() {
+		if (this.cachedEquation == null || !this.cachedEquation.matches(this.x(), this.y(), 0)) {
+			this.cachedEquation = Vertex2dc.super.equation();
+		}
+		return this.cachedEquation;
 	}
 }

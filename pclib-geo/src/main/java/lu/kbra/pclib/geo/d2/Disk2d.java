@@ -3,9 +3,12 @@ package lu.kbra.pclib.geo.d2;
 import org.joml.Vector2d;
 import org.joml.Vector2dc;
 
-import lu.kbra.pclib.geo.internal.Equations;
+import lu.kbra.pclib.geo.equation.ConicEquation;
+import lu.kbra.pclib.geo.internal.VectorMath;
 
 public class Disk2d implements Disk2dc {
+
+	private ConicEquation cachedEquation;
 	private final Vertex2d center = new Vertex2d();
 	private double radius;
 
@@ -14,10 +17,11 @@ public class Disk2d implements Disk2dc {
 	}
 
 	public Disk2d set(final Vector2dc center, final double radius) {
-		Equations.finite(Coordinates2d.lift(center));
-		Equations.radius(radius);
+		VectorMath.requireFinite(Coordinates2d.lift(center));
+		ConicEquation.validateRadius(radius);
 		this.center.set(center);
 		this.radius = radius;
+		this.cachedEquation = null;
 		return this;
 	}
 
@@ -34,5 +38,13 @@ public class Disk2d implements Disk2dc {
 	@Override
 	public double radius() {
 		return this.radius;
+	}
+
+	@Override
+	public ConicEquation equation() {
+		if (this.cachedEquation == null) {
+			this.cachedEquation = Disk2dc.super.equation();
+		}
+		return this.cachedEquation;
 	}
 }

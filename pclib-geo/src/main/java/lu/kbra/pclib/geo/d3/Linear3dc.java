@@ -4,10 +4,16 @@ import java.util.List;
 
 import org.joml.Vector3dc;
 
+import lu.kbra.pclib.geo.equation.ParametricLine;
 import lu.kbra.pclib.geo.result.None;
 import lu.kbra.pclib.geo.result.Result3;
 
 public interface Linear3dc extends Shape3dc {
+
+	@Override
+	default ParametricLine equation() {
+		return new ParametricLine(3, this.origin(), this.direction(), this.minParameter(), this.maxParameter());
+	}
 
 	Vertex3dc origin();
 
@@ -24,7 +30,7 @@ public interface Linear3dc extends Shape3dc {
 
 	@Override
 	default boolean contains(final Vector3dc point) {
-		return Coordinates3d.line(this).contains(Coordinates3d.lift(point), Coordinates3d.EPSILON);
+		return this.equation().contains(point, Coordinates3d.EPSILON);
 	}
 
 	default Result3<None, Vertex3d, List<Vertex3d>> intersections(final Circle3dc other) {

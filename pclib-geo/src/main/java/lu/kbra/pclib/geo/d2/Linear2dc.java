@@ -4,10 +4,20 @@ import java.util.List;
 
 import org.joml.Vector2dc;
 
+import lu.kbra.pclib.geo.equation.ParametricLine;
 import lu.kbra.pclib.geo.result.None;
 import lu.kbra.pclib.geo.result.Result3;
 
 public interface Linear2dc extends Shape2dc {
+
+	@Override
+	default ParametricLine equation() {
+		return new ParametricLine(2,
+				Coordinates2d.lift(this.origin()),
+				Coordinates2d.lift(this.direction()),
+				this.minParameter(),
+				this.maxParameter());
+	}
 
 	Vertex2dc origin();
 
@@ -24,12 +34,12 @@ public interface Linear2dc extends Shape2dc {
 
 	/** Signed Cartesian distance from the infinite supporting line. */
 	default double cartesianValue(final Vector2dc point) {
-		return Coordinates2d.line(this).signedDistance2D(Coordinates2d.lift(point));
+		return this.equation().signedDistance2D(Coordinates2d.lift(point));
 	}
 
 	@Override
 	default boolean contains(final Vector2dc point) {
-		return Coordinates2d.line(this).contains(Coordinates2d.lift(point), Coordinates2d.EPSILON);
+		return this.equation().contains(Coordinates2d.lift(point), Coordinates2d.EPSILON);
 	}
 
 	default Result3<None, Vertex2d, List<Vertex2d>> intersections(final Circle2dc other) {

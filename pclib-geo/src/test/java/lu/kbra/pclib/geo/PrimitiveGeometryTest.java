@@ -52,7 +52,7 @@ import lu.kbra.pclib.geo.d3.Vertex3d;
 import lu.kbra.pclib.geo.d3.Vertex3dc;
 import lu.kbra.pclib.geo.d3.Vertex3f;
 import lu.kbra.pclib.geo.d3.Vertex3fc;
-import lu.kbra.pclib.geo.internal.MathSolver;
+import lu.kbra.pclib.geo.internal.PolynomialSolver;
 
 class PrimitiveGeometryTest {
 
@@ -215,10 +215,10 @@ class PrimitiveGeometryTest {
 
 	@Test
 	void solverHandlesLinearTangentAndIllConditionedQuadratics() {
-		assertEquals(2, MathSolver.quadratic(0, 2, -4, 1e-10)[0]);
-		assertEquals(0, MathSolver.quadratic(1, 0, 1, 1e-10).length);
-		assertEquals(1, MathSolver.quadratic(1, -2, 1, 1e-10).length);
-		final double[] roots = MathSolver.quadratic(1, -1e8, 1, 1e-10);
+		assertEquals(2, PolynomialSolver.quadratic(0, 2, -4, 1e-10)[0]);
+		assertEquals(0, PolynomialSolver.quadratic(1, 0, 1, 1e-10).length);
+		assertEquals(1, PolynomialSolver.quadratic(1, -2, 1, 1e-10).length);
+		final double[] roots = PolynomialSolver.quadratic(1, -1e8, 1, 1e-10);
 		assertEquals(2, roots.length);
 		assertEquals(1e-8, roots[0], 1e-18);
 		assertEquals(1e8, roots[1], 1e-7);

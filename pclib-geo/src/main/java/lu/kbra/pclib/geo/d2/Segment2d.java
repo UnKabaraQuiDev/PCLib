@@ -3,9 +3,12 @@ package lu.kbra.pclib.geo.d2;
 import org.joml.Vector2d;
 import org.joml.Vector2dc;
 
-import lu.kbra.pclib.geo.internal.Equations;
+import lu.kbra.pclib.geo.equation.ParametricLine;
+import lu.kbra.pclib.geo.internal.VectorMath;
 
 public class Segment2d implements Segment2dc {
+
+	private ParametricLine cachedEquation;
 
 	private final Vertex2d origin = new Vertex2d();
 	private final Vector2d direction = new Vector2d();
@@ -16,10 +19,11 @@ public class Segment2d implements Segment2dc {
 
 	public Segment2d set(final Vector2dc origin, final Vector2dc end) {
 		final Vector2d displacement = new Vector2d(end).sub(origin);
-		Equations.finite(Coordinates2d.lift(origin));
-		Equations.direction(Coordinates2d.lift(displacement));
+		VectorMath.requireFinite(Coordinates2d.lift(origin));
+		VectorMath.direction(Coordinates2d.lift(displacement));
 		this.origin.set(origin);
 		this.direction.set(displacement);
+		this.cachedEquation = null;
 		return this;
 	}
 
@@ -41,5 +45,13 @@ public class Segment2d implements Segment2dc {
 	@Override
 	public double maxParameter() {
 		return 1;
+	}
+
+	@Override
+	public ParametricLine equation() {
+		if (this.cachedEquation == null) {
+			this.cachedEquation = Segment2dc.super.equation();
+		}
+		return this.cachedEquation;
 	}
 }

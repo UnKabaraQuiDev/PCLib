@@ -15,6 +15,7 @@ import lu.kbra.pclib.geo.d2.Ellipse2d;
 import lu.kbra.pclib.geo.d2.Line2d;
 import lu.kbra.pclib.geo.d2.Line2f;
 import lu.kbra.pclib.geo.d2.Vertex2d;
+import lu.kbra.pclib.geo.d3.Circle3d;
 import lu.kbra.pclib.geo.d3.Line3d;
 import lu.kbra.pclib.geo.d3.Sphere3d;
 import lu.kbra.pclib.geo.d3.Vertex3d;
@@ -49,4 +50,15 @@ class GeometryScaleTest {
 		assertTrue(circle.intersections(roundedTangent).secondOption().isPresent());
 		assertTrue(circle.intersections(miss).firstOption().isPresent());
 	}
+	@Test
+	void sphereSectionsRemainFiniteWhenTheSumOfRadiiWouldOverflow() {
+		final Sphere3d first = new Sphere3d(new Vector3d(), 1e308);
+		final Sphere3d second = new Sphere3d(new Vector3d(1e308, 0, 0), 1e308);
+		final Circle3d section = first.intersections(second).thirdOption().get();
+		assertEquals(0.5, section.center().x() / 1e308, 1e-10);
+		assertEquals(Math.sqrt(0.75), section.radius() / 1e308, 1e-10);
+		assertTrue(first.contains(section.at(0.4)));
+		assertTrue(second.contains(section.at(0.4)));
+	}
+
 }

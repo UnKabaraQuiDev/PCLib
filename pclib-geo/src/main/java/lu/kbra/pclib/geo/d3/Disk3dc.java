@@ -2,7 +2,7 @@ package lu.kbra.pclib.geo.d3;
 
 import java.util.List;
 
-import lu.kbra.pclib.geo.internal.Equations.LinearIntersection;
+import lu.kbra.pclib.geo.equation.LinearIntersection.Kind;
 import lu.kbra.pclib.geo.result.None;
 import lu.kbra.pclib.geo.result.Result3;
 import lu.kbra.pclib.geo.result.Result4;
@@ -31,20 +31,13 @@ public interface Disk3dc extends Conic3dc {
 		if (!(radial >= 0 && radial <= 1)) {
 			throw new IllegalArgumentException("Radial parameter must be in [0, 1]");
 		}
-		return new Vertex3d(this.center())
-				.fma((radial * this.radius() * Math.cos(angle)), this.axisU())
-				.fma((radial * this.radius() * Math.sin(angle)), this.axisV());
+		return new Vertex3d(this.center()).fma(radial * this.radius() * Math.cos(angle), this.axisU())
+				.fma(radial * this.radius() * Math.sin(angle), this.axisV());
 	}
 
 	default Result3<None, Vertex3d, Segment3d> intersections(final Linear3dc other) {
-		final LinearIntersection solution = Coordinates3d.conic(this).diskWithLine(Coordinates3d.line(other), Coordinates3d.EPSILON);
-		if (solution == null) {
-			return Result3.first(None.INSTANCE);
-		}
-		if (solution.kind == LinearIntersection.Kind.POINT) {
-			return Result3.second(Coordinates3d.lower(solution.first));
-		}
-		return Result3.third(new Segment3d(Coordinates3d.lower(solution.first), Coordinates3d.lower(solution.second)));
+		return IntersectionResults3d
+				.linear(this.equation().clipLine(other.equation(), Coordinates3d.EPSILON), Kind.SEGMENT, Segment3d::new);
 	}
 
 	default Result3<None, Vertex3d, List<Vertex3d>> intersections(final Circle3dc other) {

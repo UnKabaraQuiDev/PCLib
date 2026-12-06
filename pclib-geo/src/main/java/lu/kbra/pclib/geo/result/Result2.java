@@ -40,8 +40,7 @@ public final class Result2<A, B> extends ReadOnlyPairImpl<A, B> {
 		return this.get(this.selectedIndex);
 	}
 
-	public <T> T fold(final Function<? super A, ? extends T> first,
-			final Function<? super B, ? extends T> second) {
+	public <T> T fold(final Function<? super A, ? extends T> first, final Function<? super B, ? extends T> second) {
 		switch (this.selectedIndex) {
 		case 0:
 			return first.apply(this.getKey());

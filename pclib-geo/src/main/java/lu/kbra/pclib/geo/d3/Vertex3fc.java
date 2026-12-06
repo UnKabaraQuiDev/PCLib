@@ -3,10 +3,16 @@ package lu.kbra.pclib.geo.d3;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
+import lu.kbra.pclib.geo.equation.PointEquation;
 import lu.kbra.pclib.geo.result.None;
 import lu.kbra.pclib.geo.result.Result2;
 
 public interface Vertex3fc extends Vector3fc, Shape3fc {
+
+	@Override
+	default PointEquation equation() {
+		return new PointEquation(3, this.x(), this.y(), this.z());
+	}
 
 	@Override
 	default boolean contains(final Vector3fc point) {
@@ -168,7 +174,8 @@ public interface Vertex3fc extends Vector3fc, Shape3fc {
 		return destination;
 	}
 
-	default Vertex3f hermite(final Vector3fc other, final Vector3fc second, final Vector3fc third, final float value, final Vertex3f destination) {
+	default Vertex3f
+			hermite(final Vector3fc other, final Vector3fc second, final Vector3fc third, final float value, final Vertex3f destination) {
 		this.hermite(other, second, third, value, (Vector3f) destination);
 		return destination;
 	}

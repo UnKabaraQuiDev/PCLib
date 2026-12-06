@@ -1,6 +1,8 @@
 package lu.kbra.pclib.geo;
 
-/** Distance in coordinate units and angular tolerance as the sine of the angle between directions. */
+/**
+ * Distance in coordinate units and angular tolerance as the sine of the angle between directions.
+ */
 public final class GeometryTolerance {
 
 	public static final GeometryTolerance DOUBLE = new GeometryTolerance(1e-10, 1e-10);

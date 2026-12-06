@@ -3,9 +3,12 @@ package lu.kbra.pclib.geo.d3;
 import org.joml.Vector3d;
 import org.joml.Vector3dc;
 
-import lu.kbra.pclib.geo.internal.Equations;
+import lu.kbra.pclib.geo.equation.ParametricLine;
+import lu.kbra.pclib.geo.internal.VectorMath;
 
 public class Line3d implements Line3dc {
+
+	private ParametricLine cachedEquation;
 
 	private final Vertex3d origin = new Vertex3d();
 	private final Vector3d direction = new Vector3d();
@@ -16,10 +19,11 @@ public class Line3d implements Line3dc {
 
 	public Line3d set(final Vector3dc origin, final Vector3dc direction) {
 		final Vector3d displacement = new Vector3d(direction);
-		Equations.finite(Coordinates3d.lift(origin));
-		Equations.direction(Coordinates3d.lift(displacement));
+		VectorMath.requireFinite(origin);
+		VectorMath.direction(displacement);
 		this.origin.set(origin);
 		this.direction.set(displacement);
+		this.cachedEquation = null;
 		return this;
 	}
 
@@ -41,5 +45,13 @@ public class Line3d implements Line3dc {
 	@Override
 	public double maxParameter() {
 		return Double.POSITIVE_INFINITY;
+	}
+
+	@Override
+	public ParametricLine equation() {
+		if (this.cachedEquation == null) {
+			this.cachedEquation = Line3dc.super.equation();
+		}
+		return this.cachedEquation;
 	}
 }

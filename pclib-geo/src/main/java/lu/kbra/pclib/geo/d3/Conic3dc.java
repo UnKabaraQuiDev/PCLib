@@ -3,9 +3,14 @@ package lu.kbra.pclib.geo.d3;
 import org.joml.Vector3d;
 import org.joml.Vector3dc;
 
-import lu.kbra.pclib.geo.internal.Equations;
+import lu.kbra.pclib.geo.equation.ConicEquation;
 
 public interface Conic3dc extends Shape3dc {
+
+	@Override
+	default ConicEquation equation() {
+		return new ConicEquation(3, this.filled(), this.center(), this.normal(), this.axisU(), this.radiusU(), this.radiusV());
+	}
 
 	Vertex3dc center();
 
@@ -24,24 +29,17 @@ public interface Conic3dc extends Shape3dc {
 	}
 
 	default Vertex3d boundaryAt(final double angle) {
-		return new Vertex3d(this.center())
-				.fma((this.radiusU() * Math.cos(angle)), this.axisU())
-				.fma((this.radiusV() * Math.sin(angle)), this.axisV());
+		return new Vertex3d(this.center()).fma(this.radiusU() * Math.cos(angle), this.axisU())
+				.fma(this.radiusV() * Math.sin(angle), this.axisV());
 	}
 
 	/** Evaluates the normalized Cartesian conic equation in the local plane. */
 	default double cartesianValue(final Vector3dc point) {
-		return Equations.ellipseValue(Coordinates3d.lift(this.center()), Coordinates3d.lift(this.axisU()),
-				Coordinates3d.lift(this.axisV()), this.radiusU(), this.radiusV(), Coordinates3d.lift(point));
+		return this.equation().cartesianValue(point);
 	}
 
 	@Override
 	default boolean contains(final Vector3dc point) {
-		if (Math.abs(Equations.planeValue(Coordinates3d.lift(this.center()), Coordinates3d.lift(this.normal()),
-				Coordinates3d.lift(point))) > Coordinates3d.EPSILON) {
-			return false;
-		}
-		final double value = this.cartesianValue(point);
-		return this.filled() ? value <= Coordinates3d.EPSILON : Math.abs(value) <= Coordinates3d.EPSILON;
+		return this.equation().contains(point, Coordinates3d.EPSILON);
 	}
 }

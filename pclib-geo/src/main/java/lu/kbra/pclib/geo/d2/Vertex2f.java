@@ -8,7 +8,11 @@ import org.joml.Vector3dc;
 import org.joml.Vector3fc;
 import org.joml.Vector3ic;
 
+import lu.kbra.pclib.geo.equation.PointEquation;
+
 public class Vertex2f extends Vector2f implements Vertex2fc {
+
+	private transient PointEquation cachedEquation;
 
 	private static final long serialVersionUID = 1L;
 
@@ -31,60 +35,70 @@ public class Vertex2f extends Vector2f implements Vertex2fc {
 	@Override
 	public Vertex2f set(final float value) {
 		super.set(value);
+		this.cachedEquation = null;
 		return this;
 	}
 
 	@Override
 	public Vertex2f set(final float x, final float y) {
 		super.set(x, y);
+		this.cachedEquation = null;
 		return this;
 	}
 
 	@Override
 	public Vertex2f set(final double value) {
 		super.set(value);
+		this.cachedEquation = null;
 		return this;
 	}
 
 	@Override
 	public Vertex2f set(final double value, final double value2) {
 		super.set(value, value2);
+		this.cachedEquation = null;
 		return this;
 	}
 
 	@Override
 	public Vertex2f set(final Vector2fc other) {
 		super.set(other);
+		this.cachedEquation = null;
 		return this;
 	}
 
 	@Override
 	public Vertex2f set(final Vector2ic other) {
 		super.set(other);
+		this.cachedEquation = null;
 		return this;
 	}
 
 	@Override
 	public Vertex2f set(final Vector2dc other) {
 		super.set(other);
+		this.cachedEquation = null;
 		return this;
 	}
 
 	@Override
 	public Vertex2f set(final Vector3dc other) {
 		super.set(other);
+		this.cachedEquation = null;
 		return this;
 	}
 
 	@Override
 	public Vertex2f set(final Vector3fc other) {
 		super.set(other);
+		this.cachedEquation = null;
 		return this;
 	}
 
 	@Override
 	public Vertex2f set(final Vector3ic other) {
 		super.set(other);
+		this.cachedEquation = null;
 		return this;
 	}
 
@@ -230,5 +244,13 @@ public class Vertex2f extends Vector2f implements Vertex2fc {
 	public Vertex2f absolute() {
 		super.absolute();
 		return this;
+	}
+
+	@Override
+	public PointEquation equation() {
+		if (this.cachedEquation == null || !this.cachedEquation.matches(this.x(), this.y(), 0)) {
+			this.cachedEquation = Vertex2fc.super.equation();
+		}
+		return this.cachedEquation;
 	}
 }

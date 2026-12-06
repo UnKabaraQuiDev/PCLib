@@ -12,6 +12,7 @@ import org.joml.Vector3d;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 
+import lu.kbra.pclib.geo.d2.Circle2d;
 import lu.kbra.pclib.geo.d2.Circle2f;
 import lu.kbra.pclib.geo.d2.Ellipse2d;
 import lu.kbra.pclib.geo.d2.Vertex2d;
@@ -60,6 +61,18 @@ class TypedIntersectionTest {
 		final Circle2f first = new Circle2f(new Vector2f(), 1);
 		final Circle2f left = new Circle2f(new Vector2f(-2, 0), 1);
 		assertEquals(-1, first.intersections(left).getSecond().x());
+	}
+
+	@Test
+	void closeIntersectionsNearTheHalfAngleSingularityStayDistinct() {
+		final Circle2d first = new Circle2d(new Vector2d(), 1);
+		final Circle2d second = new Circle2d(new Vector2d(-2 + 2.5e-11, 0), 1);
+		final List<Vertex2d> points = first.intersections(second).thirdOption().get();
+		assertEquals(2, points.size());
+		assertTrue(points.stream().anyMatch(point -> point.y() > 0));
+		assertTrue(points.stream().anyMatch(point -> point.y() < 0));
+		assertTrue(points.stream().allMatch(first::contains));
+		assertTrue(points.stream().allMatch(second::contains));
 	}
 
 	@Test

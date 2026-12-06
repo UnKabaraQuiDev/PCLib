@@ -1,8 +1,7 @@
 package lu.kbra.pclib.geo.d2;
 
 import lu.kbra.pclib.geo.GeometryTolerance;
-import lu.kbra.pclib.geo.internal.Equations;
-import lu.kbra.pclib.geo.internal.Equations.LinearIntersection;
+import lu.kbra.pclib.geo.equation.LinearIntersection.Kind;
 import lu.kbra.pclib.geo.result.None;
 import lu.kbra.pclib.geo.result.Result3;
 
@@ -13,14 +12,8 @@ public interface Line2dc extends Linear2dc {
 	}
 
 	default Result3<None, Vertex2d, Line2d> intersections(final Line2dc other, final GeometryTolerance tolerance) {
-		final LinearIntersection solution = Equations.linear(Coordinates2d.line(this), Coordinates2d.line(other), tolerance.distance(), tolerance.angular());
-		if (solution == null) {
-			return Result3.first(None.INSTANCE);
-		}
-		if (solution.kind == LinearIntersection.Kind.POINT) {
-			return Result3.second(Coordinates2d.lower(solution.first));
-		}
-		return Result3.third(new Line2d(Coordinates2d.lower(solution.first), Coordinates2d.lower(solution.second)));
+		return IntersectionResults2d
+				.linear(this.equation().intersect(other.equation(), tolerance.distance(), tolerance.angular()), Kind.LINE, Line2d::new);
 	}
 
 	default Result3<None, Vertex2d, Ray2d> intersections(final Ray2dc other) {
@@ -28,14 +21,8 @@ public interface Line2dc extends Linear2dc {
 	}
 
 	default Result3<None, Vertex2d, Ray2d> intersections(final Ray2dc other, final GeometryTolerance tolerance) {
-		final LinearIntersection solution = Equations.linear(Coordinates2d.line(this), Coordinates2d.line(other), tolerance.distance(), tolerance.angular());
-		if (solution == null) {
-			return Result3.first(None.INSTANCE);
-		}
-		if (solution.kind == LinearIntersection.Kind.POINT) {
-			return Result3.second(Coordinates2d.lower(solution.first));
-		}
-		return Result3.third(new Ray2d(Coordinates2d.lower(solution.first), Coordinates2d.lower(solution.second)));
+		return IntersectionResults2d
+				.linear(this.equation().intersect(other.equation(), tolerance.distance(), tolerance.angular()), Kind.RAY, Ray2d::new);
 	}
 
 	default Result3<None, Vertex2d, Segment2d> intersections(final Segment2dc other) {
@@ -43,13 +30,8 @@ public interface Line2dc extends Linear2dc {
 	}
 
 	default Result3<None, Vertex2d, Segment2d> intersections(final Segment2dc other, final GeometryTolerance tolerance) {
-		final LinearIntersection solution = Equations.linear(Coordinates2d.line(this), Coordinates2d.line(other), tolerance.distance(), tolerance.angular());
-		if (solution == null) {
-			return Result3.first(None.INSTANCE);
-		}
-		if (solution.kind == LinearIntersection.Kind.POINT) {
-			return Result3.second(Coordinates2d.lower(solution.first));
-		}
-		return Result3.third(new Segment2d(Coordinates2d.lower(solution.first), Coordinates2d.lower(solution.second)));
+		return IntersectionResults2d.linear(this.equation().intersect(other.equation(), tolerance.distance(), tolerance.angular()),
+				Kind.SEGMENT,
+				Segment2d::new);
 	}
 }

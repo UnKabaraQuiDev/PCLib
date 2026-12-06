@@ -4,10 +4,16 @@ import org.joml.Vector2d;
 import org.joml.Vector2dc;
 import org.joml.Vector2fc;
 
+import lu.kbra.pclib.geo.equation.PointEquation;
 import lu.kbra.pclib.geo.result.None;
 import lu.kbra.pclib.geo.result.Result2;
 
 public interface Vertex2dc extends Vector2dc, Shape2dc {
+
+	@Override
+	default PointEquation equation() {
+		return new PointEquation(2, this.x(), this.y(), 0);
+	}
 
 	@Override
 	default boolean contains(final Vector2dc point) {

@@ -3,9 +3,12 @@ package lu.kbra.pclib.geo.d3;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
-import lu.kbra.pclib.geo.internal.Equations;
+import lu.kbra.pclib.geo.equation.ParametricLine;
+import lu.kbra.pclib.geo.internal.VectorMath;
 
 public class Ray3f implements Ray3fc {
+
+	private ParametricLine cachedEquation;
 
 	private final Vertex3f origin = new Vertex3f();
 	private final Vector3f direction = new Vector3f();
@@ -16,10 +19,11 @@ public class Ray3f implements Ray3fc {
 
 	public Ray3f set(final Vector3fc origin, final Vector3fc direction) {
 		final Vector3f displacement = new Vector3f(direction);
-		Equations.finite(Coordinates3f.lift(origin));
-		Equations.direction(Coordinates3f.lift(displacement));
+		VectorMath.requireFinite(Coordinates3f.lift(origin));
+		VectorMath.direction(Coordinates3f.lift(displacement));
 		this.origin.set(origin);
 		this.direction.set(displacement);
+		this.cachedEquation = null;
 		return this;
 	}
 
@@ -41,5 +45,13 @@ public class Ray3f implements Ray3fc {
 	@Override
 	public float maxParameter() {
 		return Float.POSITIVE_INFINITY;
+	}
+
+	@Override
+	public ParametricLine equation() {
+		if (this.cachedEquation == null) {
+			this.cachedEquation = Ray3fc.super.equation();
+		}
+		return this.cachedEquation;
 	}
 }

@@ -4,9 +4,12 @@ import org.joml.Vector2d;
 import org.joml.Vector2dc;
 import org.joml.Vector3d;
 
-import lu.kbra.pclib.geo.internal.Equations;
+import lu.kbra.pclib.geo.equation.ConicEquation;
+import lu.kbra.pclib.geo.internal.VectorMath;
 
 public class Ellipse2d implements Ellipse2dc {
+
+	private ConicEquation cachedEquation;
 	private final Vertex2d center = new Vertex2d();
 	private final Vector2d axisU = new Vector2d();
 	private double radiusU;
@@ -17,14 +20,15 @@ public class Ellipse2d implements Ellipse2dc {
 	}
 
 	public Ellipse2d set(final Vector2dc center, final Vector2dc axisU, final double radiusU, final double radiusV) {
-		Equations.finite(Coordinates2d.lift(center));
-		Equations.radius(radiusU);
-		Equations.radius(radiusV);
-		final Vector3d unitAxis = Equations.unit(Coordinates2d.lift(axisU));
+		VectorMath.requireFinite(Coordinates2d.lift(center));
+		ConicEquation.validateRadius(radiusU);
+		ConicEquation.validateRadius(radiusV);
+		final Vector3d unitAxis = VectorMath.unit(Coordinates2d.lift(axisU));
 		this.center.set(center);
 		this.radiusU = radiusU;
 		this.radiusV = radiusV;
 		this.axisU.set(Coordinates2d.lower(unitAxis));
+		this.cachedEquation = null;
 		return this;
 	}
 
@@ -46,5 +50,13 @@ public class Ellipse2d implements Ellipse2dc {
 	@Override
 	public double radiusV() {
 		return this.radiusV;
+	}
+
+	@Override
+	public ConicEquation equation() {
+		if (this.cachedEquation == null) {
+			this.cachedEquation = Ellipse2dc.super.equation();
+		}
+		return this.cachedEquation;
 	}
 }

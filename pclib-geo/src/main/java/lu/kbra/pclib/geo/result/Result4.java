@@ -56,7 +56,8 @@ public final class Result4<A, B, C, D> extends ReadOnlyQuadrupleImpl<A, B, C, D>
 		return this.get(this.selectedIndex);
 	}
 
-	public <T> T fold(final Function<? super A, ? extends T> first,
+	public <T> T fold(
+			final Function<? super A, ? extends T> first,
 			final Function<? super B, ? extends T> second,
 			final Function<? super C, ? extends T> third,
 			final Function<? super D, ? extends T> fourth) {

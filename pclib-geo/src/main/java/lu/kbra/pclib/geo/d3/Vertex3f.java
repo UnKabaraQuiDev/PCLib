@@ -11,7 +11,11 @@ import org.joml.Vector4dc;
 import org.joml.Vector4fc;
 import org.joml.Vector4ic;
 
+import lu.kbra.pclib.geo.equation.PointEquation;
+
 public class Vertex3f extends Vector3f implements Vertex3fc {
+
+	private transient PointEquation cachedEquation;
 
 	private static final long serialVersionUID = 1L;
 
@@ -34,78 +38,91 @@ public class Vertex3f extends Vector3f implements Vertex3fc {
 	@Override
 	public Vertex3f set(final Vector4dc other) {
 		super.set(other);
+		this.cachedEquation = null;
 		return this;
 	}
 
 	@Override
 	public Vertex3f set(final Vector4fc other) {
 		super.set(other);
+		this.cachedEquation = null;
 		return this;
 	}
 
 	@Override
 	public Vertex3f set(final Vector4ic other) {
 		super.set(other);
+		this.cachedEquation = null;
 		return this;
 	}
 
 	@Override
 	public Vertex3f set(final Vector3fc other) {
 		super.set(other);
+		this.cachedEquation = null;
 		return this;
 	}
 
 	@Override
 	public Vertex3f set(final Vector3dc other) {
 		super.set(other);
+		this.cachedEquation = null;
 		return this;
 	}
 
 	@Override
 	public Vertex3f set(final Vector3ic other) {
 		super.set(other);
+		this.cachedEquation = null;
 		return this;
 	}
 
 	@Override
 	public Vertex3f set(final Vector2fc other, final float value) {
 		super.set(other, value);
+		this.cachedEquation = null;
 		return this;
 	}
 
 	@Override
 	public Vertex3f set(final Vector2dc other, final float value) {
 		super.set(other, value);
+		this.cachedEquation = null;
 		return this;
 	}
 
 	@Override
 	public Vertex3f set(final Vector2ic other, final float value) {
 		super.set(other, value);
+		this.cachedEquation = null;
 		return this;
 	}
 
 	@Override
 	public Vertex3f set(final float value) {
 		super.set(value);
+		this.cachedEquation = null;
 		return this;
 	}
 
 	@Override
 	public Vertex3f set(final float x, final float y, final float z) {
 		super.set(x, y, z);
+		this.cachedEquation = null;
 		return this;
 	}
 
 	@Override
 	public Vertex3f set(final double value) {
 		super.set(value);
+		this.cachedEquation = null;
 		return this;
 	}
 
 	@Override
 	public Vertex3f set(final double value, final double value2, final double value3) {
 		super.set(value, value2, value3);
+		this.cachedEquation = null;
 		return this;
 	}
 
@@ -317,5 +334,13 @@ public class Vertex3f extends Vector3f implements Vertex3fc {
 	public Vertex3f round() {
 		super.round();
 		return this;
+	}
+
+	@Override
+	public PointEquation equation() {
+		if (this.cachedEquation == null || !this.cachedEquation.matches(this.x(), this.y(), this.z())) {
+			this.cachedEquation = Vertex3fc.super.equation();
+		}
+		return this.cachedEquation;
 	}
 }
