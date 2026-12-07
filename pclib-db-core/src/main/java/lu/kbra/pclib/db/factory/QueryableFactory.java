@@ -42,12 +42,15 @@ public interface QueryableFactory {
 		if (type.isInterface()) {
 			final List<Method> methods = QueryableConstructors.getConstructorMethods(type);
 			if (!methods.isEmpty()) {
-				return methods.stream().map(method -> QueryableConstructors.getConstructor(superclass, method))
-						.distinct().collect(Collectors.toList());
+				return methods.stream()
+						.map(method -> QueryableConstructors.getConstructor(superclass, method))
+						.distinct()
+						.collect(Collectors.toList());
 			}
 		}
 		return Arrays.stream(superclass.getDeclaredConstructors())
-				.filter(constructor -> !Modifier.isPrivate(constructor.getModifiers())).collect(Collectors.toList());
+				.filter(constructor -> !Modifier.isPrivate(constructor.getModifiers()))
+				.collect(Collectors.toList());
 	}
 
 	default <T extends SQLQueryable<?>> T create(final Class<T> type, final Object... arguments) {

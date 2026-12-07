@@ -50,6 +50,7 @@ class GeometryScaleTest {
 		assertTrue(circle.intersections(roundedTangent).secondOption().isPresent());
 		assertTrue(circle.intersections(miss).firstOption().isPresent());
 	}
+
 	@Test
 	void sphereSectionsRemainFiniteWhenTheSumOfRadiiWouldOverflow() {
 		final Sphere3d first = new Sphere3d(new Vector3d(), 1e308);

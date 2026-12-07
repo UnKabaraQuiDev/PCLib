@@ -103,8 +103,10 @@ class PrimitiveGeometryTest {
 
 		final Line3d xAxis3 = new Line3d(new Vector3d(), new Vector3d(1, 0, 0));
 		assertTrue(xAxis3.intersections(new Line3d(new Vector3d(0, 0, 1), new Vector3d(0, 1, 0))).firstOption().isPresent());
-		assertEquals(0, new Vector3d(1, 0, 0).distance(xAxis3.intersections(
-				new Segment3d(new Vector3d(1, -1, 0), new Vector3d(1, 1, 0))).secondOption().get()), 1e-8);
+		assertEquals(0,
+				new Vector3d(1, 0, 0)
+						.distance(xAxis3.intersections(new Segment3d(new Vector3d(1, -1, 0), new Vector3d(1, 1, 0))).secondOption().get()),
+				1e-8);
 		assertThrows(IllegalArgumentException.class, () -> new Ray3d(new Vector3d(), new Vector3d()));
 	}
 

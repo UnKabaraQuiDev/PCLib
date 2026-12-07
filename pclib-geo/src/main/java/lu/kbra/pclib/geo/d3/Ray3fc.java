@@ -56,9 +56,9 @@ public interface Ray3fc extends Linear3fc {
 
 	/** Orthogonally projects onto the plane, with a vertex for a collapsed projection. */
 	default Result2<Vertex3f, Ray3f> projected(final Plane3fc plane) {
-		return plane.equation().project(this.equation(), GeometryTolerance.FLOAT.angular())
-				.fold(point -> Result2.first(Coordinates3f.lower(point)),
-				line -> {
+		return plane.equation()
+				.project(this.equation(), GeometryTolerance.FLOAT.angular())
+				.fold(point -> Result2.first(Coordinates3f.lower(point)), line -> {
 					final Vertex3f origin = Coordinates3f.lower(line.at(0));
 					final Vertex3f direction = Coordinates3f.lower(line.direction());
 					if (direction.x == 0 && direction.y == 0 && direction.z == 0) {

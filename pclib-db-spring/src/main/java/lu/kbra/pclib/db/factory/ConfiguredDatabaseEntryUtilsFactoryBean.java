@@ -44,7 +44,8 @@ public class ConfiguredDatabaseEntryUtilsFactoryBean implements FactoryBean<Data
 					provider.createFunctionResolver(),
 					this.applicationContext.getBean(QueryMethodInterceptor.class));
 
-			this.databaseEntryUtils.getQueryableFactoryProvider().getQueryableFactories()
+			this.databaseEntryUtils.getQueryableFactoryProvider()
+					.getQueryableFactories()
 					.addAll(this.applicationContext.getBeansOfType(QueryableFactory.class).values());
 
 			for (final DatabaseEncodingTypeFactory ef : this.applicationContext.getBeansOfType(DatabaseEncodingTypeFactory.class)

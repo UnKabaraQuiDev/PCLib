@@ -25,15 +25,15 @@ public class AbstractSQLQueryableFactoryBean<T extends SQLQueryable<?>> implemen
 	private final Class<T> repositoryClass;
 
 	@Autowired
-	public AbstractSQLQueryableFactoryBean(
-			final Class<T> repositoryClass,
-			final AutowireCapableBeanFactory beanFactory) {
+	public AbstractSQLQueryableFactoryBean(final Class<T> repositoryClass, final AutowireCapableBeanFactory beanFactory) {
 		this.beanFactory = beanFactory;
 		this.repositoryClass = repositoryClass;
 	}
 
 	@Deprecated
-	public AbstractSQLQueryableFactoryBean(final Class<T> repositoryClass, final QueryMethodInterceptor interceptor,
+	public AbstractSQLQueryableFactoryBean(
+			final Class<T> repositoryClass,
+			final QueryMethodInterceptor interceptor,
 			final AutowireCapableBeanFactory beanFactory) {
 		this(repositoryClass, beanFactory);
 	}

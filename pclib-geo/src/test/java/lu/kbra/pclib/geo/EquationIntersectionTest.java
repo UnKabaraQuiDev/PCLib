@@ -49,8 +49,7 @@ class EquationIntersectionTest {
 		line.direction().zero();
 		assertArrayEquals(new double[] { 0, 0 }, line.evaluate(0.5), EPSILON);
 
-		final ConicEquation disk = new ConicEquation(2, true, new Vector3d(),
-				new Vector3d(0, 0, 1), new Vector3d(1, 0, 0), 1, 1);
+		final ConicEquation disk = new ConicEquation(2, true, new Vector3d(), new Vector3d(0, 0, 1), new Vector3d(1, 0, 0), 1, 1);
 		final List<Vector3d> boundary = disk.intersect(line, EPSILON);
 		assertEquals(1, boundary.size());
 		assertEquals(-1, boundary.get(0).x, EPSILON);
@@ -61,14 +60,14 @@ class EquationIntersectionTest {
 		assertEquals(-1, chord.origin().x(), EPSILON);
 		assertEquals(0, chord.end().x(), EPSILON);
 	}
+
 	@Test
 	void equationsRejectInputsThatDisagreeWithTheAdvertisedDimensionOrDomain() {
 		final Vector3d origin = new Vector3d();
 		final Vector3d xAxis = new Vector3d(1, 0, 0);
 		assertThrows(IllegalArgumentException.class, () -> new ParametricLine(2, origin, new Vector3d(0, 0, 1), 0, 1));
 		assertThrows(IllegalArgumentException.class, () -> new ParametricLine(2, origin, xAxis, 1, 0));
-		assertThrows(IllegalArgumentException.class, () -> new ConicEquation(2, false, origin,
-				new Vector3d(0, 1, 0), xAxis, 1, 1));
+		assertThrows(IllegalArgumentException.class, () -> new ConicEquation(2, false, origin, new Vector3d(0, 1, 0), xAxis, 1, 1));
 	}
 
 }

@@ -56,7 +56,9 @@ class SpringQueryableFactoryTest {
 		final SQLiteDbmsProvider provider = new SQLiteDbmsProvider();
 		final SharedQueryMethodInterceptor interceptor = new SharedQueryMethodInterceptor();
 		final SpringDatabaseEntryUtils utils = new SpringDatabaseEntryUtils(provider.getProtocol(),
-				provider.createStructureVisitor(), provider.createFunctionResolver(), interceptor);
+				provider.createStructureVisitor(),
+				provider.createFunctionResolver(),
+				interceptor);
 		final DefaultListableBeanFactory beans = new DefaultListableBeanFactory();
 		beans.setAutowireCandidateResolver(new QualifierAnnotationAutowireCandidateResolver());
 		final DeferredDatabase database = new DeferredDatabase(new SQLiteDatabaseConnector(directory.toUri()), "audit", utils, beans);

@@ -227,8 +227,7 @@ public class Database {
 		return this.databaseEntryUtils.createQueryable(type, arguments);
 	}
 
-	public <T extends SQLQueryable<?>> T createQueryable(final Class<T> type, final Constructor<?> constructor,
-			final Object... arguments) {
+	public <T extends SQLQueryable<?>> T createQueryable(final Class<T> type, final Constructor<?> constructor, final Object... arguments) {
 		return this.databaseEntryUtils.createQueryable(type, constructor, arguments);
 	}
 

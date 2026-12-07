@@ -53,7 +53,9 @@ public class BaseProxyDatabaseEntryUtils extends BaseDatabaseEntryUtils implemen
 			final ClassLoader loader = BaseProxyDatabaseEntryUtils.class.getClassLoader();
 			Class.forName("net.bytebuddy.ByteBuddy", false, loader);
 			return Class.forName("lu.kbra.pclib.db.factory.ByteBuddyQueryableFactory", true, loader)
-					.asSubclass(QueryableFactory.class).getDeclaredConstructor().newInstance();
+					.asSubclass(QueryableFactory.class)
+					.getDeclaredConstructor()
+					.newInstance();
 		} catch (final ReflectiveOperationException | LinkageError e) {
 			throw new IllegalStateException("Runtime queryable proxies require the optional dependency net.bytebuddy:byte-buddy.", e);
 		}
@@ -65,7 +67,8 @@ public class BaseProxyDatabaseEntryUtils extends BaseDatabaseEntryUtils implemen
 			if (Modifier.isAbstract(type.getModifiers())) {
 				return this.queryableFactoryProvider.getFactoryFor(type);
 			}
-			return this.queryableFactoryProvider.computeFactory(type).findFirst()
+			return this.queryableFactoryProvider.computeFactory(type)
+					.findFirst()
 					.orElseGet(() -> ProxyDatabaseEntryUtils.super.getQueryableFactory(type));
 		}
 		return ProxyDatabaseEntryUtils.super.getQueryableFactory(type);

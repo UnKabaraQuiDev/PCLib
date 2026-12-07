@@ -44,9 +44,9 @@ public interface Segment3fc extends Linear3fc {
 
 	/** Orthogonally projects onto the plane, with a vertex for a collapsed projection. */
 	default Result2<Vertex3f, Segment3f> projected(final Plane3fc plane) {
-		return plane.equation().project(this.equation(), GeometryTolerance.FLOAT.angular())
-				.fold(point -> Result2.first(Coordinates3f.lower(point)),
-				line -> {
+		return plane.equation()
+				.project(this.equation(), GeometryTolerance.FLOAT.angular())
+				.fold(point -> Result2.first(Coordinates3f.lower(point)), line -> {
 					final Vertex3f start = Coordinates3f.lower(line.at(0));
 					final Vertex3f end = Coordinates3f.lower(line.at(1));
 					if (start.x == end.x && start.y == end.y && start.z == end.z) {

@@ -12,7 +12,6 @@ import org.joml.Vector3d;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 
-import lu.kbra.pclib.geo.d2.Line2d;
 import lu.kbra.pclib.geo.d2.Line2f;
 import lu.kbra.pclib.geo.d2.Ray2d;
 import lu.kbra.pclib.geo.d2.Ray2f;

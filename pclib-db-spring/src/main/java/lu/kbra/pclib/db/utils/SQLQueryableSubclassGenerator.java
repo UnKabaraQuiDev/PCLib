@@ -276,13 +276,16 @@ public final class SQLQueryableSubclassGenerator {
 			if (!QueryableConstructors.isConstructorMethod(method) || !Modifier.isAbstract(method.getModifiers())) {
 				continue;
 			}
-			final MethodSpec.Builder stub = MethodSpec.methodBuilder(method.getName()).addModifiers(PUBLIC)
-					.addAnnotation(Override.class).returns(void.class);
+			final MethodSpec.Builder stub = MethodSpec.methodBuilder(method.getName())
+					.addModifiers(PUBLIC)
+					.addAnnotation(Override.class)
+					.returns(void.class);
 			final Type[] types = method.getGenericParameterTypes();
 			for (int i = 0; i < types.length; i++) {
 				stub.addParameter(TypeName.get(types[i]), "arg" + i);
 			}
-			stub.addStatement("throw new $T($S)", UnsupportedOperationException.class,
+			stub.addStatement("throw new $T($S)",
+					UnsupportedOperationException.class,
 					"Queryable constructor methods are declarations only.");
 			builder.addMethod(stub.build());
 		}

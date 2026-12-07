@@ -24,15 +24,15 @@ public class DeferredSQLQueryableFactoryBean<T extends DeferredSQLQueryable<?>> 
 	private final Class<T> repositoryClass;
 
 	@Autowired
-	public DeferredSQLQueryableFactoryBean(
-			final Class<T> repositoryClass,
-			final AutowireCapableBeanFactory beanFactory) {
+	public DeferredSQLQueryableFactoryBean(final Class<T> repositoryClass, final AutowireCapableBeanFactory beanFactory) {
 		this.beanFactory = beanFactory;
 		this.repositoryClass = repositoryClass;
 	}
 
 	@Deprecated
-	public DeferredSQLQueryableFactoryBean(final Class<T> repositoryClass, final QueryMethodInterceptor interceptor,
+	public DeferredSQLQueryableFactoryBean(
+			final Class<T> repositoryClass,
+			final QueryMethodInterceptor interceptor,
 			final AutowireCapableBeanFactory beanFactory) {
 		this(repositoryClass, beanFactory);
 	}

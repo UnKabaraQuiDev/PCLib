@@ -21,7 +21,8 @@ public final class QueryableConstructors {
 
 	public static List<Method> getConstructorMethods(final Class<?> type) {
 		final List<Method> methods = Arrays.stream(type.getMethods())
-				.filter(QueryableConstructors::isConstructorMethod).filter(method -> !method.isBridge() && !method.isSynthetic())
+				.filter(QueryableConstructors::isConstructorMethod)
+				.filter(method -> !method.isBridge() && !method.isSynthetic())
 				.collect(Collectors.toList());
 		if (methods.stream().anyMatch(method -> method.getDeclaringClass() != ProxySQLQueryable.class)) {
 			methods.removeIf(method -> method.getDeclaringClass() == ProxySQLQueryable.class);
@@ -48,10 +49,11 @@ public final class QueryableConstructors {
 		}
 		final List<Constructor<?>> matches = Arrays.stream(superclass.getDeclaredConstructors())
 				.filter(constructor -> !Modifier.isPrivate(constructor.getModifiers()))
-				.filter(constructor -> compatible(parameters, constructor.getParameterTypes())).collect(Collectors.toList());
+				.filter(constructor -> compatible(parameters, constructor.getParameterTypes()))
+				.collect(Collectors.toList());
 		if (matches.size() != 1) {
-			throw new IllegalArgumentException("Expected exactly one compatible constructor in " + superclass.getName()
-					+ " for " + method + "; found " + matches.size());
+			throw new IllegalArgumentException("Expected exactly one compatible constructor in " + superclass.getName() + " for " + method
+					+ "; found " + matches.size());
 		}
 		return matches.get(0);
 	}
@@ -73,8 +75,9 @@ public final class QueryableConstructors {
 			return;
 		}
 		final List<Method> methods = getConstructorMethods(type);
-		if (!methods.isEmpty() && methods.stream().noneMatch(method -> getConstructor(constructor.getDeclaringClass(), method)
-				.equals(constructor) && accepts(method.getParameterTypes(), arguments))) {
+		if (!methods.isEmpty() && methods.stream()
+				.noneMatch(method -> getConstructor(constructor.getDeclaringClass(), method).equals(constructor)
+						&& accepts(method.getParameterTypes(), arguments))) {
 			throw new IllegalArgumentException("Arguments do not match a declared constructor method on " + type.getName());
 		}
 	}

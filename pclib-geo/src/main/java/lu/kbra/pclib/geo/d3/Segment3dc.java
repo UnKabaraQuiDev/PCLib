@@ -44,9 +44,9 @@ public interface Segment3dc extends Linear3dc {
 
 	/** Orthogonally projects onto the plane, with a vertex for a collapsed projection. */
 	default Result2<Vertex3d, Segment3d> projected(final Plane3dc plane) {
-		return plane.equation().project(this.equation(), GeometryTolerance.DOUBLE.angular())
-				.fold(point -> Result2.first(Coordinates3d.lower(point)),
-				line -> {
+		return plane.equation()
+				.project(this.equation(), GeometryTolerance.DOUBLE.angular())
+				.fold(point -> Result2.first(Coordinates3d.lower(point)), line -> {
 					final Vertex3d start = Coordinates3d.lower(line.at(0));
 					final Vertex3d end = Coordinates3d.lower(line.at(1));
 					if (start.x == end.x && start.y == end.y && start.z == end.z) {

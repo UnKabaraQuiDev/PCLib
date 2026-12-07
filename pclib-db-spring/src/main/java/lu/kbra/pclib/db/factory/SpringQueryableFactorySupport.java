@@ -13,18 +13,21 @@ final class SpringQueryableFactorySupport {
 	private SpringQueryableFactorySupport() {
 	}
 
-	static <T extends SQLQueryable<?>> T create(final AutowireCapableBeanFactory beanFactory, final Class<T> type,
-			final Constructor<?> constructor, final Object[] arguments) {
+	static <T extends SQLQueryable<?>> T create(
+			final AutowireCapableBeanFactory beanFactory,
+			final Class<T> type,
+			final Constructor<?> constructor,
+			final Object[] arguments) {
 		return resolveUtils(beanFactory, type, arguments).createQueryable(type, constructor, arguments);
 	}
 
-	static <T extends SQLQueryable<?>> T create(final AutowireCapableBeanFactory beanFactory, final Class<T> type,
-			final Object[] arguments) {
+	static <T extends SQLQueryable<?>> T
+			create(final AutowireCapableBeanFactory beanFactory, final Class<T> type, final Object[] arguments) {
 		return resolveUtils(beanFactory, type, arguments).createQueryable(type, arguments);
 	}
 
-	private static DatabaseEntryUtils resolveUtils(final AutowireCapableBeanFactory beanFactory,
-			final Class<?> type, final Object[] arguments) {
+	private static DatabaseEntryUtils
+			resolveUtils(final AutowireCapableBeanFactory beanFactory, final Class<?> type, final Object[] arguments) {
 		DatabaseEntryUtils utils = null;
 		for (final Object argument : arguments) {
 			final DatabaseEntryUtils candidate;

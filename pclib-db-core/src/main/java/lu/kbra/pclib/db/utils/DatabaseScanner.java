@@ -221,7 +221,9 @@ public class DatabaseScanner implements TreeStringConvertible {
 
 		if (this.databaseEntryUtils instanceof ProxyDatabaseEntryUtils) {
 			this.initQueries((ProxyDatabaseEntryUtils) this.databaseEntryUtils);
-			this.forScan.stream().map(ForScanQueryable::getQueryable).collect(Collectors.toList())
+			this.forScan.stream()
+					.map(ForScanQueryable::getQueryable)
+					.collect(Collectors.toList())
 					.forEach(instance -> instance.getDatabaseEntryUtils().initializeQueryable(instance));
 		}
 	}
@@ -411,10 +413,11 @@ public class DatabaseScanner implements TreeStringConvertible {
 				for (final String key : Arrays.asList(DefaultQueryableHints.CREATE_BEFORE, DefaultQueryableHints.CREATE_AFTER)) {
 					final String[] statements = (String[]) hint.get(key);
 					if (statements != null) {
-						copy.put(key, Arrays.stream(statements)
-								.filter(sql -> !sql.trim().isEmpty())
-								.map(sql -> this.databaseEntryUtils.resolveSQLQualifiers(instance, sql))
-								.toArray(String[]::new));
+						copy.put(key,
+								Arrays.stream(statements)
+										.filter(sql -> !sql.trim().isEmpty())
+										.map(sql -> this.databaseEntryUtils.resolveSQLQualifiers(instance, sql))
+										.toArray(String[]::new));
 					}
 				}
 				resolved.add(copy);
@@ -693,7 +696,8 @@ public class DatabaseScanner implements TreeStringConvertible {
 			}
 
 			if (columnData.hasInsertExpression()) {
-				final String expression = this.computeExpression(instance, Optional.of(columnData), columnData.getStringHint(DefaultColumnHints.INSERT_EXPR));
+				final String expression = this
+						.computeExpression(instance, Optional.of(columnData), columnData.getStringHint(DefaultColumnHints.INSERT_EXPR));
 				columnData.getHints().put(DefaultColumnHints.INSERT_EXPR, expression);
 			}
 

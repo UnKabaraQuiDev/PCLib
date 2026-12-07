@@ -79,7 +79,8 @@ public class QueryMethodDispatcher {
 	public Object invoke(final Method method, final Object[] arguments) {
 		final Map<String, CompiledQuery> compiled = this.queries;
 		if (compiled == null) {
-			throw new IllegalStateException("Query methods have not been initialized. Register the queryable and scan the database first: " + method);
+			throw new IllegalStateException(
+					"Query methods have not been initialized. Register the queryable and scan the database first: " + method);
 		}
 		final CompiledQuery query = compiled.get(signature(method));
 		if (query == null) {

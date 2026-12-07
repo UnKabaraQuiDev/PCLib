@@ -140,7 +140,8 @@ public class InsertExpressionTest {
 			}
 
 			@Override
-			public DoubleBindingStringType get(final Optional<AnnotatedType> type, final HintsOwner hints, final EncodingTypeProvider encodings) {
+			public DoubleBindingStringType
+					get(final Optional<AnnotatedType> type, final HintsOwner hints, final EncodingTypeProvider encodings) {
 				return new DoubleBindingStringType();
 			}
 

@@ -90,8 +90,7 @@ public class SharedQueryMethodInterceptor implements QueryMethodInterceptor {
 
 		for (final Method method : QueryMethodDispatcher.queryMethods(repositoryInterface).values()) {
 			final int modifiers = method.getModifiers();
-			if (Modifier.isPrivate(modifiers) || Modifier.isStatic(modifiers)
-					|| Modifier.isFinal(modifiers)) {
+			if (Modifier.isPrivate(modifiers) || Modifier.isStatic(modifiers) || Modifier.isFinal(modifiers)) {
 				continue;
 			}
 			final QueryStructure structure = proxyDatabaseEntryUtils.getQueryFunctionProvider()

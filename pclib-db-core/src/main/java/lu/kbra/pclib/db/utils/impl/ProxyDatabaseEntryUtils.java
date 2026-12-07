@@ -8,7 +8,6 @@ public interface ProxyDatabaseEntryUtils extends DatabaseEntryUtils {
 
 	void setQueryableFactoryProvider(QueryableFactoryProvider queryableFactoryProvider);
 
-
 	default boolean isProxyEnabled() {
 		return false;
 	}
@@ -18,6 +17,5 @@ public interface ProxyDatabaseEntryUtils extends DatabaseEntryUtils {
 			throw new UnsupportedOperationException("This DatabaseEntryUtils does not support runtime queryable proxies.");
 		}
 	}
-
 
 }

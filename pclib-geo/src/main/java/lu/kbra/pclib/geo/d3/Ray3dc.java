@@ -56,9 +56,9 @@ public interface Ray3dc extends Linear3dc {
 
 	/** Orthogonally projects onto the plane, with a vertex for a collapsed projection. */
 	default Result2<Vertex3d, Ray3d> projected(final Plane3dc plane) {
-		return plane.equation().project(this.equation(), GeometryTolerance.DOUBLE.angular())
-				.fold(point -> Result2.first(Coordinates3d.lower(point)),
-				line -> {
+		return plane.equation()
+				.project(this.equation(), GeometryTolerance.DOUBLE.angular())
+				.fold(point -> Result2.first(Coordinates3d.lower(point)), line -> {
 					final Vertex3d origin = Coordinates3d.lower(line.at(0));
 					final Vertex3d direction = Coordinates3d.lower(line.direction());
 					if (direction.x == 0 && direction.y == 0 && direction.z == 0) {
