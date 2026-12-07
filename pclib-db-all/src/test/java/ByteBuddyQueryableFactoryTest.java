@@ -125,8 +125,7 @@ public class ByteBuddyQueryableFactoryTest {
 			}
 
 			@Override
-			public <T extends SQLQueryable<?>> T create(final Class<T> type, final Constructor<?> constructor,
-					final Object... args) {
+			public <T extends SQLQueryable<?>> T create(final Class<T> type, final Constructor<?> constructor, final Object... args) {
 				return type.cast(new CustomCountsTable((Database) args[0], (String) args[1]));
 			}
 		};

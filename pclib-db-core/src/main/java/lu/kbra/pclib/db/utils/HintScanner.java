@@ -132,8 +132,7 @@ public class HintScanner {
 				}
 			} else {
 				for (final HintValue value : matching) {
-					groupedRepeatable.computeIfAbsent(value.group, k -> new LinkedHashMap<>())
-							.put(e.getKey(), value.value);
+					groupedRepeatable.computeIfAbsent(value.group, k -> new LinkedHashMap<>()).put(e.getKey(), value.value);
 				}
 			}
 		}

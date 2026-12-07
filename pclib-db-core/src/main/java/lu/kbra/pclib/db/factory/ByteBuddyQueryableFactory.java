@@ -24,6 +24,7 @@ import lu.kbra.pclib.db.table.AbstractDBTable;
 import lu.kbra.pclib.db.table.DatabaseTable;
 import lu.kbra.pclib.db.view.AbstractDBView;
 import lu.kbra.pclib.db.view.DatabaseView;
+
 import net.bytebuddy.ByteBuddy;
 import net.bytebuddy.description.method.MethodDescription;
 import net.bytebuddy.dynamic.DynamicType;
@@ -65,8 +66,8 @@ public class ByteBuddyQueryableFactory implements QueryableFactory {
 	@Override
 	public Integer eval(final Class<? extends SQLQueryable<?>> type) {
 		return Modifier.isAbstract(type.getModifiers())
-				&& (AbstractDBTable.class.isAssignableFrom(type) || AbstractDBView.class.isAssignableFrom(type))
-				? DEFAULT_MATCH_SCORE : EXCLUDE;
+				&& (AbstractDBTable.class.isAssignableFrom(type) || AbstractDBView.class.isAssignableFrom(type)) ? DEFAULT_MATCH_SCORE
+						: EXCLUDE;
 	}
 
 	@Override
@@ -87,8 +88,7 @@ public class ByteBuddyQueryableFactory implements QueryableFactory {
 			}
 			matcher = matcher.or(named(method.getName()).and(takesArguments(method.getParameterTypes())));
 		}
-		DynamicType.Builder<?> builder = new ByteBuddy()
-				.subclass(superclass(type), ConstructorStrategy.Default.IMITATE_SUPER_CLASS_OPENING)
+		DynamicType.Builder<?> builder = new ByteBuddy().subclass(superclass(type), ConstructorStrategy.Default.IMITATE_SUPER_CLASS_OPENING)
 				.name(type.getName() + "$PCLibProxy$" + UUID.randomUUID().toString().replace("-", ""));
 		if (type.isInterface()) {
 			builder = builder.implement(type);
@@ -117,7 +117,8 @@ public class ByteBuddyQueryableFactory implements QueryableFactory {
 		QueryableConstructors.validate(type, constructor, arguments);
 		final Class<?> proxyClass = PROXY_CLASSES.get(type);
 		try {
-			final T proxy = type.cast(QueryableFactory.instantiate(proxyClass.getDeclaredConstructor(constructor.getParameterTypes()), arguments));
+			final T proxy = type
+					.cast(QueryableFactory.instantiate(proxyClass.getDeclaredConstructor(constructor.getParameterTypes()), arguments));
 			proxy.getCustomHints().put(DefaultQueryableHints.TARGET_CLASS, type);
 			((QueryMethodProxy) proxy).setQueryMethodDispatcher(new QueryMethodDispatcher());
 			return proxy;

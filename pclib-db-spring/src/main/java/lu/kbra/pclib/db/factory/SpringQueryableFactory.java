@@ -30,7 +30,8 @@ public class SpringQueryableFactory implements QueryableFactory {
 		}
 		final Class<?> superclass = this.getConstructorClass(type);
 		return DeferredDatabaseView.class.isAssignableFrom(superclass) || DeferredDatabaseTable.class.isAssignableFrom(superclass)
-				? DEFAULT_MATCH_SCORE : EXCLUDE;
+				? DEFAULT_MATCH_SCORE
+				: EXCLUDE;
 	}
 
 	@Override

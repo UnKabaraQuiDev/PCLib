@@ -13,8 +13,9 @@ public interface QueryableFactoryProvider {
 	Stream<QueryableFactory> computeFactory(Class<? extends SQLQueryable<?>> type);
 
 	default QueryableFactory getFactoryFor(final Class<? extends SQLQueryable<?>> type) {
-		return this.computeFactory(type).findFirst().orElseThrow(() -> new IllegalStateException(
-				"No compatible queryable factory for " + type.getName()));
+		return this.computeFactory(type)
+				.findFirst()
+				.orElseThrow(() -> new IllegalStateException("No compatible queryable factory for " + type.getName()));
 	}
 
 }

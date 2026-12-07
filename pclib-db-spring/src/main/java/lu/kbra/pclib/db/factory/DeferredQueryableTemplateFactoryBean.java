@@ -27,16 +27,16 @@ public class DeferredQueryableTemplateFactoryBean<T extends DeferredSQLQueryable
 	private final QueryableTemplate template;
 
 	@Autowired
-	public DeferredQueryableTemplateFactoryBean(
-			final AutowireCapableBeanFactory beanFactory,
-			final QueryableTemplate template) {
+	public DeferredQueryableTemplateFactoryBean(final AutowireCapableBeanFactory beanFactory, final QueryableTemplate template) {
 		this.beanFactory = beanFactory;
 		this.template = template;
 		this.repositoryClass = this.template.<Class<T>>getHint(DefaultQueryableHints.TARGET_CLASS);
 	}
 
 	@Deprecated
-	public DeferredQueryableTemplateFactoryBean(final AutowireCapableBeanFactory beanFactory, final QueryableTemplate template,
+	public DeferredQueryableTemplateFactoryBean(
+			final AutowireCapableBeanFactory beanFactory,
+			final QueryableTemplate template,
 			final QueryMethodInterceptor interceptor) {
 		this(beanFactory, template);
 	}

@@ -44,7 +44,11 @@ public class CreateAnnotationTest {
 		private String name;
 	}
 
-	@Create(value = "CREATE TABLE create_audit (value INTEGER NOT NULL);", after = "INSERT INTO {NAME} (name) VALUES ('seed');", dbms = "sqlite")
+	@Create(
+			value = "CREATE TABLE create_audit (value INTEGER NOT NULL);",
+			after = "INSERT INTO {NAME} (name) VALUES ('seed');",
+			dbms = "sqlite"
+	)
 	@Create(after = "INSERT INTO create_audit VALUES (1);", dbms = "sqlite")
 	@Create(value = "CREATE TABLE create_extra (id INTEGER);", dbms = "sqlite")
 	@Create(value = "CREATE SEQUENCE my_counter START 1;", dbms = "postgresql")
@@ -109,8 +113,11 @@ public class CreateAnnotationTest {
 			Assertions.assertEquals("INSERT INTO " + table.getQualifiedName() + " (name) VALUES ('seed');", sql[3]);
 			Assertions.assertEquals("INSERT INTO create_audit VALUES (1);", sql[4]);
 
-			final SchemaDelta delta = new SchemaDelta(null, db.getStructure(), Collections.singletonList(new TableAdded(table.getStructure())));
-			Assertions.assertEquals(Arrays.asList(sql), db.getDatabaseEntryUtils().getStructureVisitor().migrate(delta).get(MigrationPhase.ADD_TABLE));
+			final SchemaDelta delta = new SchemaDelta(null,
+					db.getStructure(),
+					Collections.singletonList(new TableAdded(table.getStructure())));
+			Assertions.assertEquals(Arrays.asList(sql),
+					db.getDatabaseEntryUtils().getStructureVisitor().migrate(delta).get(MigrationPhase.ADD_TABLE));
 
 			db.createBeans(null);
 			Assertions.assertFalse(table.create());
