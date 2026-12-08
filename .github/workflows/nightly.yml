@@ -196,7 +196,7 @@ jobs:
           native-image-job-reports: 'true'
           cache: maven
 
-      - name: Run JVM tests
+      - name: Run JVM & native tests
         run: mvn -B -T 4 -Pnative clean test
 
   deploy:
