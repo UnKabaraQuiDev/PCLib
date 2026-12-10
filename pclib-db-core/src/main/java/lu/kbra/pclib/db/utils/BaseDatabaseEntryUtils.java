@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.ServiceLoader;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.regex.Matcher;
@@ -33,7 +34,8 @@ import lu.kbra.pclib.db.annotations.entry.Insert;
 import lu.kbra.pclib.db.annotations.entry.Load;
 import lu.kbra.pclib.db.annotations.entry.PrimaryKey;
 import lu.kbra.pclib.db.annotations.entry.Update;
-import lu.kbra.pclib.db.dbms.DbmsProviders;
+import lu.kbra.pclib.db.dbms.registry.ColumnTypeRegistry;
+import lu.kbra.pclib.db.dbms.registry.EncodingTypeRegistry;
 import lu.kbra.pclib.db.domain.column.ColumnData;
 import lu.kbra.pclib.db.domain.column.meta.DefaultColumnHints;
 import lu.kbra.pclib.db.domain.column.type.ColumnType;
@@ -70,10 +72,8 @@ import lu.kbra.pclib.db.utils.impl.EntryInstanceProvider;
 import lu.kbra.pclib.db.utils.impl.EntryInstanceProvider.ArgData;
 import lu.kbra.pclib.db.utils.impl.EntryInstanceProvider.FactoryMethod;
 import lu.kbra.pclib.db.utils.impl.StorageBinding;
-import lu.kbra.pclib.db.utils.registry.ColumnTypeRegistry;
 import lu.kbra.pclib.db.utils.registry.DefaultColumnTypeProvider;
 import lu.kbra.pclib.db.utils.registry.DefaultEncodingTypeProvider;
-import lu.kbra.pclib.db.utils.registry.EncodingTypeRegistry;
 import lu.kbra.pclib.impl.function.ThrowingFunction;
 
 import lombok.AllArgsConstructor;
@@ -97,6 +97,18 @@ public class BaseDatabaseEntryUtils implements DatabaseEntryUtils, TreeStringCon
 
 	protected Map<String, Object> options = new HashMap<>();
 
+	public BaseDatabaseEntryUtils(final String protocolName) {
+		Objects.requireNonNull(protocolName, "protocolName is null.");
+		this.dbmsQualifierName = protocolName;
+		this.structureVisitor = SQLStructureVisitors.forProtocol(protocolName);
+		this.functionResolver = SQLFunctionResolvers.forProtocol(protocolName);
+		this.hintScanner = new HintScanner(protocolName);
+		this.columnTypeProvider = new DefaultColumnTypeProvider(new DefaultEncodingTypeProvider());
+		this.entryInstanceProvider = new DefaultEntryInstanceProvider();
+		this.queryableHookManager = new SQLQueryableHookManager();
+		this.loadClasspathTypes();
+	}
+
 	public BaseDatabaseEntryUtils(
 			final ColumnTypeRegistry columnTypeRegistry,
 			final EncodingTypeRegistry encodingTypeRegistry,
@@ -111,6 +123,23 @@ public class BaseDatabaseEntryUtils implements DatabaseEntryUtils, TreeStringCon
 		this.queryableHookManager = new SQLQueryableHookManager();
 		this.loadTypes(encodingTypeRegistry);
 		this.loadTypes(columnTypeRegistry);
+	}
+
+	public BaseDatabaseEntryUtils(
+			final String protocolName,
+			final SQLStructureVisitor structureVisitor,
+			final SQLFunctionResolver functionResolver) {
+		Objects.requireNonNull(protocolName, "protocolName is null.");
+		Objects.requireNonNull(structureVisitor, "structureVisitor is null.");
+		Objects.requireNonNull(functionResolver, "functionResolver is null.");
+		this.dbmsQualifierName = protocolName;
+		this.structureVisitor = structureVisitor;
+		this.functionResolver = functionResolver;
+		this.hintScanner = new HintScanner(protocolName);
+		this.columnTypeProvider = new DefaultColumnTypeProvider(new DefaultEncodingTypeProvider());
+		this.entryInstanceProvider = new DefaultEntryInstanceProvider();
+		this.queryableHookManager = new SQLQueryableHookManager();
+		this.loadClasspathTypes();
 	}
 
 	public BaseDatabaseEntryUtils(
@@ -131,10 +160,6 @@ public class BaseDatabaseEntryUtils implements DatabaseEntryUtils, TreeStringCon
 		this.queryableHookManager = new SQLQueryableHookManager();
 		this.loadTypes(encodingTypeRegistry);
 		this.loadTypes(columnTypeRegistry);
-	}
-
-	public BaseDatabaseEntryUtils(final String protocolName) {
-		this(DbmsProviders.columnTypeRegistryFor(protocolName), DbmsProviders.encodingTypeRegistryFor(protocolName), protocolName);
 	}
 
 	@Override
@@ -234,6 +259,21 @@ public class BaseDatabaseEntryUtils implements DatabaseEntryUtils, TreeStringCon
 			}
 		} catch (final Exception e) {
 			throw new DataStoreException("Failed to update fields for input: " + PCUtils.asMap(rs), null, table.getStructure(), e);
+		}
+	}
+
+	@Override
+	public <T extends DatabaseEntry> void fillUpdate(final SQLQueryable<? extends T> table, final T data) throws SQLException {
+		Objects.requireNonNull(table, "table is null.");
+		Objects.requireNonNull(data, "data is null.");
+
+		final Method loadMethod = this.getUpdateMethod(table.getEntryClass());
+		if (loadMethod != null) {
+			try {
+				loadMethod.invoke(data);
+			} catch (final Exception e) {
+				throw new MethodInvocationFailedException("Exception while invoking update method.", e);
+			}
 		}
 	}
 
@@ -452,39 +492,41 @@ public class BaseDatabaseEntryUtils implements DatabaseEntryUtils, TreeStringCon
 		Objects.requireNonNull(data, "data is null.");
 		Objects.requireNonNull(table, "table is null.");
 
-		final String[] columns = Arrays.stream(this.getInsertColumns(table)).filter(column -> {
-			final StorageBinding storageBinding = column.getStorageBinding();
-			final Object value = storageBinding.get(data);
+		final ColumnData[] insertColumns = Arrays.stream(this.getInsertColumns(table))
+				.filter(column -> !this.usesInsertDefault(column, data))
+				.toArray(ColumnData[]::new);
+		final String[] columns = Arrays.stream(insertColumns).map(ColumnData::getLocalName).toArray(String[]::new);
+		if (Arrays.stream(insertColumns).noneMatch(ColumnData::hasInsertExpression)) {
+			return this.structureVisitor.safeInsert(table, columns);
+		}
 
-			if (value == null && column.hasDefaultValue()) {
-				return false;
-			}
-
-			return true;
-		}).map(ColumnData::getLocalName).toArray(String[]::new);
-
-		return this.structureVisitor.safeInsert(table, columns);
+		final String[] expressions = Arrays.stream(insertColumns)
+				.map(column -> column.getHint(DefaultColumnHints.INSERT_EXPR, "?"))
+				.toArray(String[]::new);
+		return this.structureVisitor.safeInsertExpr(table, columns, expressions);
 	}
 
 	@Override
 	public <T extends DatabaseEntry> BitSet computeInsertColumnMask(final AbstractDBTable<? extends T> table, final T data) {
 		final ColumnData[] insertColumns = this.getInsertColumns(table);
-
 		final BitSet columnMask = new BitSet();
 
 		for (int i = 0; i < insertColumns.length; i++) {
 			final ColumnData column = insertColumns[i];
-			final StorageBinding storageBinding = column.getStorageBinding();
-
-			final Object value = storageBinding.get(data);
-
-			// Include the column unless it should use the DB default
-			if (!(value == null && column.hasDefaultValue())) {
+			if (!this.usesInsertDefault(column, data)) {
 				columnMask.set(i);
 			}
 		}
 
 		return columnMask;
+	}
+
+	private boolean usesInsertDefault(final ColumnData column, final DatabaseEntry data) {
+		return this.canUseInsertDefault(column) && column.getStorageBinding().get(data) == null;
+	}
+
+	private boolean canUseInsertDefault(final ColumnData column) {
+		return column.hasDefaultValue() && !column.hasInsertExpression();
 	}
 
 	@Override
@@ -673,6 +715,26 @@ public class BaseDatabaseEntryUtils implements DatabaseEntryUtils, TreeStringCon
 		return null;
 	}
 
+	public DatabaseEntryUtils loadClasspathTypes() {
+		this.getEncodingTypeProvider().getEncodingTypeFactories().clear();
+		ServiceLoader.load(EncodingTypeRegistry.class).forEach(t -> {
+			if (!t.supports(this.dbmsQualifierName) || !t.shouldRegister()) {
+				return;
+			}
+
+			this.appendEncodingTypes(t);
+		});
+		this.columnTypeProvider.getColumnTypeFactories().clear();
+		ServiceLoader.load(ColumnTypeRegistry.class).forEach(t -> {
+			if (!t.supports(this.dbmsQualifierName) || !t.shouldRegister()) {
+				return;
+			}
+
+			this.appendColumnTypes(t);
+		});
+		return this;
+	}
+
 	public DatabaseEntryUtils loadTypes(final ColumnTypeRegistry registry) {
 		if (registry == null) {
 			return this;
@@ -718,11 +780,13 @@ public class BaseDatabaseEntryUtils implements DatabaseEntryUtils, TreeStringCon
 
 		int index = 1;
 		for (final ColumnData columnData : this.getInsertColumns(table)) {
+			if (columnData.hasInsertExpression() && !columnData.needsInsertExpressionValue()) {
+				continue;
+			}
+
 			final StorageBinding storageBinding = columnData.getStorageBinding();
-
 			final Object value = storageBinding.get(data);
-
-			if (value == null && columnData.hasDefaultValue()) {
+			if (value == null && this.canUseInsertDefault(columnData)) {
 				continue;
 			}
 
@@ -901,7 +965,8 @@ public class BaseDatabaseEntryUtils implements DatabaseEntryUtils, TreeStringCon
 				final Object value = storageBinding.get(data);
 				final ColumnType<Object, ?> type = column.getType();
 
-				type.store(stmt, index++, value);
+				type.store(stmt, index, value);
+				index += type.storeLength(index, value);
 			}
 
 			for (final ColumnData column : this.getPrimaryKeys(table)) {
@@ -1155,15 +1220,6 @@ public class BaseDatabaseEntryUtils implements DatabaseEntryUtils, TreeStringCon
 				.filter(c -> !c.isPrimaryKey())
 				.filter(c -> !c.isGenerated())
 				.toArray(ColumnData[]::new);
-	}
-
-	public <T extends DatabaseEntry> String getPreparedDeleteSql(final AbstractDBTable<? extends T> table) {
-		final String[] pkNames = this.getPrimaryKeyNames(table);
-		if (pkNames.length == 0) {
-			throw new NoPrimaryKeyException("No primary key defined on " + table.getTargetClass() + "<" + table.getEntryClass() + ">");
-		}
-
-		return this.structureVisitor.safeDelete(table, pkNames);
 	}
 
 	@Override

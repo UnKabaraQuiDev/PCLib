@@ -13,6 +13,10 @@ public class DefaultQueryableHints {
 	public static final String ENTRY_CLASS = "QA_ENTRY_CLASS";
 	public static final String SCHEMA = "QA_SCHEMA";
 	public static final String READ_ONLY = "QA_READ_ONLY";
+	public static final String CREATE = "QA_CREATE";
+	public static final String CREATE_DBMS = "QA_CREATE_DBMS";
+	public static final String CREATE_BEFORE = "QA_CREATE_BEFORE";
+	public static final String CREATE_AFTER = "QA_CREATE_AFTER";
 
 	public static final String INTERNAL = "QA_INTERNAL";
 	public static final String SYNTHETIC = "QA_SYNTHETIC";

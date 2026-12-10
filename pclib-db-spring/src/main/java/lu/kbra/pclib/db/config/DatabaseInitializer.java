@@ -8,7 +8,6 @@ import java.util.Map;
 import java.util.OptionalInt;
 import java.util.function.BiConsumer;
 
-import org.springframework.aot.AotDetector;
 import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.context.ApplicationContext;
 
@@ -16,9 +15,7 @@ import lu.kbra.pclib.db.base.Database;
 import lu.kbra.pclib.db.exception.CreationFailedException;
 import lu.kbra.pclib.db.exception.MigrationFailedException;
 import lu.kbra.pclib.db.exception.ScanFailedException;
-import lu.kbra.pclib.db.impl.DeferredSQLQueryable;
 import lu.kbra.pclib.db.impl.SQLQueryable;
-import lu.kbra.pclib.db.intercept.QueryMethodInterceptor;
 import lu.kbra.pclib.db.migration.DatabaseMigration;
 import lu.kbra.pclib.db.migration.MigratedPhase;
 import lu.kbra.pclib.db.migration.MigrationOption;
@@ -110,23 +107,6 @@ public class DatabaseInitializer implements SmartInitializingSingleton {
 					DatabaseInitializer.log.info("Executed phase: {} > {}", phase.getMigration().id(), phase.getPhase().id());
 				}
 			};
-
-			if (!AotDetector.useGeneratedArtifacts()) {
-				for (final SQLQueryable<?> instance : instances) {
-					if (instance instanceof final DeferredSQLQueryable<?> table) {
-						if (table.getInterceptor() == null) {
-							throw new IllegalStateException(
-									"DeferredSQLQueryable's QueryMethodInterceptor is null, did you forget to make it abstract again ?");
-						}
-						if (table.getInterceptor() instanceof final QueryMethodInterceptor qmi) {
-							qmi.build(table);
-						} else {
-							throw new IllegalStateException(
-									"DeferredSQLQueryable's MethodInterceptor doesn't implement QueryMethodInterceptor.");
-						}
-					}
-				}
-			}
 
 			if (!autoMigrate) {
 				database.createBeans(printer);
