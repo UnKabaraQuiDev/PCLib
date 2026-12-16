@@ -15,7 +15,7 @@ import lu.kbra.pclib.db.table.ProxyDatabaseTable;
 public interface CarTable extends ProxyDatabaseTable<CarData> {
 
 	@Override
-	void ctor(@Qualifier("auditDb") final DeferredDatabase database);
+	void ctor(@Qualifier("auditDb") final Database database);
 
 	@Query(tables = { @Table(typeName = AuditLogTable.class, join = Type.INNER) })
 	List<CarData> byOwnerId(@Param(member = "AuditLogTable:id") long id);
