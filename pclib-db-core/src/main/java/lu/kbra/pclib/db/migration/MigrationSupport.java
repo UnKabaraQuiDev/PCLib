@@ -1,6 +1,8 @@
 package lu.kbra.pclib.db.migration;
 
 import java.sql.SQLException;
+import java.sql.ResultSet;
+import java.sql.ResultSetMetaData;
 import java.sql.Statement;
 import java.sql.Timestamp;
 import java.time.Duration;
@@ -11,6 +13,7 @@ import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -177,7 +180,10 @@ public class MigrationSupport {
 			return false;
 		}
 
-		final DatabaseStructure structure = this.database.getStructure();
+		final DatabaseStructure desired = this.database.getStructure();
+		final DatabaseStructure existing = this.readExistingColumns(desired);
+		final boolean adopting = !existing.getTableStructures().isEmpty();
+		final DatabaseStructure structure = adopting ? existing : desired;
 
 		final String schemaHash = SchemaHashCalculator.calculate(structure);
 
@@ -216,7 +222,7 @@ public class MigrationSupport {
 			}
 		});
 
-		return true;
+		return !adopting;
 	}
 
 	private int executeManualMigration(
@@ -277,7 +283,7 @@ public class MigrationSupport {
 		}
 
 		final DatabaseStructure current = this.database.getStructure();
-		final DatabaseStructure previousStructure = this.loadSnapshot(previous.get());
+		final DatabaseStructure previousStructure = this.readExistingColumns(this.loadSnapshot(previous.get()));
 
 		final SchemaDelta delta = StructureComparator.compare(previousStructure, current);
 
@@ -406,6 +412,54 @@ public class MigrationSupport {
 		this.storeSnapshot(migration, current);
 
 		return OptionalInt.of(appliedCount[0]);
+	}
+
+	/**
+	 * Reconcile column presence with JDBC without guessing SQL types from driver-specific type names.
+	 * Snapshot types and constraints remain authoritative; unmodelled columns are left untouched.
+	 */
+	private DatabaseStructure readExistingColumns(final DatabaseStructure model) {
+		final DatabaseStructure existing = new DatabaseStructure();
+		try (AbstractConnection c = this.database.use()) {
+			for (final TableStructure table : model.getTableStructures()) {
+				if (table.isSynthetic() || table.isInternal()) {
+					continue;
+				}
+				final String[] parts = table.getNameParts();
+				final String localName = parts[parts.length - 1];
+				final String schema = parts.length > 1 ? parts[parts.length - 2] : null;
+				boolean found = false;
+				try (ResultSet tables = c.getMetaData().getTables(this.database.getDatabaseName(), schema, null, null)) {
+					while (tables.next()) {
+						if (localName.equals(tables.getString("TABLE_NAME"))) {
+							found = true;
+							break;
+						}
+					}
+				}
+				if (!found) {
+					continue;
+				}
+				final Set<String> names = new HashSet<>();
+				try (Statement stmt = c.createStatement();
+						ResultSet rs = stmt.executeQuery("SELECT * FROM " + table.getQualifiedName() + " WHERE 1 = 0")) {
+					final ResultSetMetaData metadata = rs.getMetaData();
+					for (int i = 1; i <= metadata.getColumnCount(); i++) {
+						names.add(metadata.getColumnName(i));
+					}
+				}
+				final TableStructure actual = new TableStructure(table.getStructureName(), table.getTargetClass(),
+						table.getEntryClass(), table.getHints());
+				actual.setColumns(Arrays.stream(table.getColumns()).filter(column -> names.contains(column.getLocalName()))
+						.toArray(ColumnData[]::new));
+				actual.setConstraints(table.getConstraints());
+				actual.setDependencies(table.getDependencies());
+				existing.getTableStructures().add(actual);
+			}
+		} catch (final SQLException e) {
+			throw new InternalDBException("Error reading existing database columns.", e);
+		}
+		return existing;
 	}
 
 	private void storeSnapshot(final MigrationData migration, final DatabaseStructure structure) throws DBException {
