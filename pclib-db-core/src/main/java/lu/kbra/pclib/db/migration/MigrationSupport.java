@@ -1,8 +1,8 @@
 package lu.kbra.pclib.db.migration;
 
-import java.sql.SQLException;
 import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
+import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Timestamp;
 import java.time.Duration;
@@ -12,10 +12,12 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.HashMap;
-import java.util.IdentityHashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
@@ -39,6 +41,7 @@ import lu.kbra.pclib.db.domain.table.IndexData;
 import lu.kbra.pclib.db.domain.table.PrimaryKeyData;
 import lu.kbra.pclib.db.domain.table.StructureName;
 import lu.kbra.pclib.db.domain.table.TableStructure;
+import lu.kbra.pclib.db.domain.table.TableStructure.State;
 import lu.kbra.pclib.db.domain.table.UniqueData;
 import lu.kbra.pclib.db.domain.table.meta.DefaultQueryableHints;
 import lu.kbra.pclib.db.exception.DBException;
@@ -62,6 +65,7 @@ import lu.kbra.pclib.db.migration.schema.table.MigrationHistoryPhaseTable;
 import lu.kbra.pclib.db.migration.schema.table.MigrationHistoryTable;
 import lu.kbra.pclib.db.migration.schema.table.MigrationTable;
 import lu.kbra.pclib.db.migration.schema.table.MigrationTableTable;
+import lu.kbra.pclib.db.table.AbstractDBTable;
 import lu.kbra.pclib.db.utils.impl.DatabaseEntryUtils;
 import lu.kbra.pclib.db.view.AbstractDBView;
 
@@ -289,6 +293,26 @@ public class MigrationSupport {
 
 		final long started = System.currentTimeMillis();
 
+		final Map<AbstractDBTable<?>, TableStructure> desiredTables = new IdentityHashMap<>();
+		final Map<AbstractDBTable<?>, TableStructure> migrationTables = new IdentityHashMap<>();
+		for (final AbstractDBTable<?> table : this.database.getTables()) {
+			final TableStructure desired = table.getStructure();
+			if (desired.isInternal() || desired.isSynthetic()) {
+				continue;
+			}
+			previousStructure.getTableStructures().stream()
+					.filter(old -> Objects.equals(old.getTableId(), desired.getTableId()))
+					.findFirst().ifPresent(old -> {
+						desiredTables.put(table, new TableStructure(desired.getStructureName(), desired.getTargetClass(),
+							desired.getEntryClass(), desired.getHints(), desired.getColumns(), desired.getConstraints(), desired.getDependencies()));
+						final TableStructure working = new TableStructure(old.getStructureName(), desired.getTargetClass(),
+								desired.getEntryClass(), desired.getHints(), old.getColumns().clone(), old.getConstraints(),
+								old.getDependencies());
+						working.setState(State.OLD_STATE);
+						migrationTables.put(table, working);
+					});
+		}
+
 		final Map<MigrationPhase, List<String>> sql = this.dbEntryUtils.getStructureVisitor().migrate(delta);
 
 		final Set<TableStructure> newTables = delta.getChanges()
@@ -309,6 +333,7 @@ public class MigrationSupport {
 
 		final int[] appliedCount = { 0 };
 
+		migrationTables.forEach((table, working) -> table.getStructure().setMigrationStructure(working));
 		try (AbstractConnection c = this.database.use()) {
 //		try (DBTransaction transaction = this.database.createTransaction()) {
 //			this.migrationHistoryPhaseTable = transaction.use(this.migrationHistoryPhaseTable);
@@ -366,6 +391,28 @@ public class MigrationSupport {
 						break;
 					}
 
+					// Manual hooks run after the automatic SQL for their phase.
+					migrationTables.forEach((table, working) -> {
+						final TableStructure desired = desiredTables.get(table);
+						if (phase == MigrationPhase.RENAME_TABLES) {
+							working.setStructureName(desired.getStructureName());
+						} else if (phase == MigrationPhase.RENAME_COLUMNS) {
+							working.setState(State.SELF_SCANNED);
+						} else if (phase == MigrationPhase.ADD_CONSTRAINTS) {
+							working.setConstraints(desired.getConstraints());
+							working.setDependencies(desired.getDependencies());
+							working.setState(State.RELATION_SCANNED);
+						} else if (phase == MigrationPhase.MANUAL) {
+							working.setState(State.READY);
+						}
+					});
+					// Rebuilds can add, rename or remove columns outside their nominal phases (SQLite).
+					// Read the physical columns after each phase, before invoking user code.
+					if (phase != MigrationPhase.REMOVE_TABLES) {
+						for (final Map.Entry<AbstractDBTable<?>, TableStructure> entry : migrationTables.entrySet()) {
+							this.refreshMigrationColumns(c, entry.getValue(), desiredTables.get(entry.getKey()));
+						}
+					}
 					this.migrationDatas.forEach((m, v) -> appliedCount[0] += this.executeManualMigration(m, c, stmt, v, phase));
 				}
 			} catch (final Exception e) {
@@ -376,6 +423,8 @@ public class MigrationSupport {
 			throw e;
 		} catch (final Exception e) {
 			throw new InternalDBException(e);
+		} finally {
+			desiredTables.keySet().forEach(table -> table.getStructure().setMigrationStructure(null));
 		}
 
 		// create tables that were somehow deleted
@@ -412,6 +461,33 @@ public class MigrationSupport {
 		this.storeSnapshot(migration, current);
 
 		return OptionalInt.of(appliedCount[0]);
+	}
+
+	private void refreshMigrationColumns(final AbstractConnection c, final TableStructure working, final TableStructure desired)
+			throws SQLException {
+		final Map<String, ColumnData> candidates = new LinkedHashMap<>();
+		for (final ColumnData column : working.getColumns()) {
+			candidates.put(column.getLocalName(), column);
+		}
+		for (final ColumnData column : desired.getColumns()) {
+			candidates.put(column.getLocalName(), column);
+		}
+		final List<ColumnData> columns = new ArrayList<>();
+		try (Statement stmt = c.createStatement();
+				ResultSet rs = stmt.executeQuery("SELECT * FROM " + working.getQualifiedName() + " WHERE 1 = 0")) {
+			final ResultSetMetaData metadata = rs.getMetaData();
+			for (int i = 1; i <= metadata.getColumnCount(); i++) {
+				final ColumnData column = candidates.get(metadata.getColumnName(i));
+				if (column != null) {
+					final String[] parts = Arrays.copyOf(working.getNameParts(), working.getNameParts().length + 1);
+					parts[parts.length - 1] = column.getLocalName();
+					columns.add(new ColumnData(column.getLocalName(), column.getLocalQualifiedName(),
+							new StructureName(String.join(".", parts), parts, this.dbEntryUtils.getStructureVisitor().qualifiedName(parts)),
+							column.getTypeHints(), column.getType(), column.getStorageBinding(), column.getHints()));
+				}
+			}
+		}
+		working.setColumns(columns.toArray(new ColumnData[0]));
 	}
 
 	/**
@@ -594,6 +670,7 @@ public class MigrationSupport {
 			}
 
 			tableStructure.setDependencies(Collections.<SQLQueryableDependency>emptySet());
+			tableStructure.setState(State.OLD_STATE);
 
 			structure.getTableStructures().add(tableStructure);
 		}

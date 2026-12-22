@@ -281,10 +281,11 @@ public class DatabaseBuilder {
 					(Class<? extends AbstractDBTable<?>>) this.hints.get(DefaultQueryableHints.TARGET_CLASS),
 					(Class<? extends DatabaseEntry>) this.hints.get(DefaultQueryableHints.ENTRY_CLASS),
 					this.hints);
+			table.setTableStructure(tableStructure);
 			final ColumnData[] columns = this.columns.stream().map(ColumnPlan::getNewInstance).toArray(ColumnData[]::new);
 			tableStructure.setColumns(columns);
 
-			table.setTableStructure(tableStructure);
+			tableStructure.setState(TableStructure.State.SELF_SCANNED);
 			return table;
 		}
 

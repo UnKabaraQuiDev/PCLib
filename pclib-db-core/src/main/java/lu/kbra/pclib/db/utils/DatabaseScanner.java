@@ -58,6 +58,7 @@ import lu.kbra.pclib.db.domain.table.PrimaryKeyData;
 import lu.kbra.pclib.db.domain.table.SQLQueryableStructure;
 import lu.kbra.pclib.db.domain.table.StructureName;
 import lu.kbra.pclib.db.domain.table.TableStructure;
+import lu.kbra.pclib.db.domain.table.TableStructure.State;
 import lu.kbra.pclib.db.domain.table.TreeStringConvertible;
 import lu.kbra.pclib.db.domain.table.UniqueData;
 import lu.kbra.pclib.db.domain.table.meta.DefaultQueryableHints;
@@ -226,6 +227,9 @@ public class DatabaseScanner implements TreeStringConvertible {
 					.collect(Collectors.toList())
 					.forEach(instance -> instance.getDatabaseEntryUtils().initializeQueryable(instance));
 		}
+		this.forScan.stream().map(ForScanQueryable::getQueryable).map(SQLQueryable::getStructure)
+				.filter(TableStructure.class::isInstance).map(TableStructure.class::cast)
+				.forEach(table -> table.setState(State.READY));
 	}
 
 	private void initQueries(final ProxyDatabaseEntryUtils proxyDatabaseEntryUtils) {
@@ -364,10 +368,9 @@ public class DatabaseScanner implements TreeStringConvertible {
 			try {
 				if (instance instanceof AbstractDBTable<?>) {
 
-					final TableStructure tableStructure = this.scanSelfTableStructure((AbstractDBTable<?>) instance,
+					this.scanSelfTableStructure((AbstractDBTable<?>) instance,
 							customHints,
 							(Class<? extends AbstractDBTable<?>>) tableClazz.asSubclass(AbstractDBTable.class));
-					((AbstractDBTable<?>) instance).setTableStructure(tableStructure);
 
 				} else if (instance instanceof AbstractDBView<?>) {
 
@@ -869,6 +872,9 @@ public class DatabaseScanner implements TreeStringConvertible {
 
 		// TODO: add manual dependencies
 		tableStructure.setDependencies(dependencies);
+		if (tableStructure instanceof TableStructure) {
+			((TableStructure) tableStructure).setState(State.RELATION_SCANNED);
+		}
 	}
 
 	private String normalizeTableId(final String tableId) {
@@ -989,8 +995,10 @@ public class DatabaseScanner implements TreeStringConvertible {
 				entryClazz,
 				actualHints);
 
+		instance.setTableStructure(tableStructure);
 		final ColumnData[] columnDatas = this.computeColumnsFor(instance, tableStructure, entryClazz);
 		tableStructure.setColumns(columnDatas);
+		tableStructure.setState(State.SELF_SCANNED);
 
 		this.registerSimpleNames(tableClazz, actualHints, tableStructure);
 

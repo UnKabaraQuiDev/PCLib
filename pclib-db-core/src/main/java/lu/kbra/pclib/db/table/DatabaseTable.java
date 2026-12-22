@@ -887,17 +887,17 @@ public class DatabaseTable<T extends DatabaseEntry> implements AbstractDBTable<T
 	}
 
 	@Override
-	public final Class<T> getEntryClass() {
+	public Class<T> getEntryClass() {
 		return (Class<T>) this.structure.getEntryClass();
 	}
 
 	@Override
-	public final String getName() {
+	public String getName() {
 		return this.structure.getName();
 	}
 
 	@Override
-	public final String getQualifiedName() {
+	public String getQualifiedName() {
 		return this.structure.getQualifiedName();
 	}
 
@@ -906,7 +906,7 @@ public class DatabaseTable<T extends DatabaseEntry> implements AbstractDBTable<T
 	}
 
 	@Override
-	public final Class<? extends SQLQueryable<T>> getTargetClass() {
+	public Class<? extends SQLQueryable<T>> getTargetClass() {
 		return (Class<? extends SQLQueryable<T>>) this.structure.getTargetClass();
 	}
 
