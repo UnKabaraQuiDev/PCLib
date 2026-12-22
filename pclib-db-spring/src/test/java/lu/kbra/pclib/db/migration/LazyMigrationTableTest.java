@@ -63,7 +63,13 @@ class LazyMigrationTableTest {
 						assertEquals(State.OLD_STATE, table.getStructure().getState());
 						assertEquals("old_lifecycle", table.getName());
 						assertEquals(1, table.getStructure().getColumns().length);
-						stmt.executeQuery("SELECT * FROM " + table.getQualifiedName()).close();
+						stmt.executeQuery(super.resolve("SELECT {M:id} FROM {NAME}", table)).close();
+						executed++;
+					}
+				},
+				new ManualMigrationPhase("populate", "populate rebuilt column", -1, MigrationPhase.CHANGE_COLUMNS) {
+					@Override public void up(Statement stmt) throws SQLException {
+						stmt.execute(super.resolve("UPDATE {NAME} SET {Q:added} = 'ENONCE'", table));
 						executed++;
 					}
 				},
@@ -72,7 +78,11 @@ class LazyMigrationTableTest {
 						assertEquals("new_lifecycle", table.getName());
 						assertTrue(Arrays.stream(table.getStructure().getColumns()).anyMatch(c -> c.getLocalName().equals("added")));
 						assertEquals(1, table.count());
-						stmt.executeQuery("SELECT added FROM " + table.getQualifiedName()).close();
+						stmt.execute(super.resolve("UPDATE {NAME} SET {Q:added} = REPLACE({M:added}, 'ENONCE', 'STATEMENT')", table));
+						try (java.sql.ResultSet rs = stmt.executeQuery(super.resolve("SELECT {M:added} FROM {NAME}", table))) {
+							assertTrue(rs.next());
+							assertEquals("STATEMENT", rs.getString(1));
+						}
 						executed++;
 					}
 				}
@@ -108,7 +118,7 @@ class LazyMigrationTableTest {
 				TableStructure structure = table.getStructure();
 				Migration migration = context.getBean(Migration.class);
 				db.migrate(Collections.singletonList(migration), (t, b) -> {}, EnumSet.allOf(MigrationOption.class));
-				assertEquals(2, migration.executed);
+				assertEquals(3, migration.executed);
 				assertSame(structure, table.getStructure());
 				assertEquals(State.READY, structure.getState());
 				assertNull(structure.getMigrationStructure());

@@ -6,6 +6,9 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.stream.Collectors;
 
+import lu.kbra.pclib.db.impl.SQLQueryable;
+import lu.kbra.pclib.db.utils.impl.DatabaseEntryUtils;
+
 import lombok.AllArgsConstructor;
 
 public interface DatabaseMigration {
@@ -58,6 +61,17 @@ public interface DatabaseMigration {
 		String name();
 
 		void up(Statement stmt) throws SQLException;
+
+		/**
+		 * Resolve SQL placeholders against the table metadata visible in this migration phase.
+		 * For example, {@code {NAME}} is the qualified table name, {@code {M:member}} a
+		 * mapped Java member and {@code {Q:identifier}} a quoted SQL identifier.
+		 *
+		 * @see DatabaseEntryUtils#resolveSQLQualifiers(SQLQueryable, String)
+		 */
+		default String resolve(final String sql, final SQLQueryable<?> table) {
+			return table.getDatabaseEntryUtils().resolveSQLQualifiers(table, sql);
+		}
 
 		int order();
 

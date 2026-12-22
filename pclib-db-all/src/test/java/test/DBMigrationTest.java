@@ -167,7 +167,7 @@ public interface DBMigrationTest extends GenericDBTest {
 						@Override
 						public void up(final Statement stmt) throws SQLException {
 
-							stmt.execute("UPDATE city SET country_code = 'AA';");
+							stmt.execute(super.resolve("UPDATE {NAME} SET {Q:country_code} = 'AA';", cities2));
 
 						}
 
@@ -177,7 +177,7 @@ public interface DBMigrationTest extends GenericDBTest {
 						@Override
 						public void up(final Statement stmt) throws SQLException {
 
-							stmt.execute("UPDATE garage SET address = 'something not null';");
+							stmt.execute(super.resolve("UPDATE {NAME} SET {Q:address} = 'something not null';", garages2));
 
 						}
 
@@ -187,7 +187,7 @@ public interface DBMigrationTest extends GenericDBTest {
 						@Override
 						public void up(final Statement stmt) throws SQLException {
 
-							stmt.execute("UPDATE city SET zip_code = '1234';");
+							stmt.execute(super.resolve("UPDATE {NAME} SET {Q:zip_code} = '1234';", cities2));
 
 						}
 
@@ -304,7 +304,7 @@ public interface DBMigrationTest extends GenericDBTest {
 						@Override
 						public void up(final Statement stmt) throws SQLException {
 
-							stmt.execute("UPDATE person SET phone = name;");
+							stmt.execute(super.resolve("UPDATE {NAME} SET {Q:phone} = {M:name};", people3));
 
 						}
 

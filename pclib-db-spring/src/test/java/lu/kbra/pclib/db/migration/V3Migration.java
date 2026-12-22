@@ -69,11 +69,11 @@ public class V3Migration implements DatabaseMigration {
 					if (dbms != null) {
 						switch (dbms) {
 						case SQLiteDbmsProvider.DBMS_QUALIFIER_NAME ->
-							stmt.execute("UPDATE country SET iso_code = substr(strftime('%f', 'now'), -3);");
+							stmt.execute(super.resolve("UPDATE {NAME} SET {Q:iso_code} = substr(strftime('%f', 'now'), -3);", V3Migration.this.countries));
 						case MySQLDbmsProvider.DBMS_QUALIFIER_NAME ->
-							stmt.execute("UPDATE country SET iso_code = RIGHT(DATE_FORMAT(NOW(6), '%f'), 3);");
+							stmt.execute(super.resolve("UPDATE {NAME} SET {Q:iso_code} = RIGHT(DATE_FORMAT(NOW(6), '%f'), 3);", V3Migration.this.countries));
 						case PostgreSQLDbmsProvider.DBMS_QUALIFIER_NAME ->
-							stmt.execute("UPDATE country SET iso_code = RIGHT(TO_CHAR(CLOCK_TIMESTAMP(), 'US'), 3);");
+							stmt.execute(super.resolve("UPDATE {NAME} SET {Q:iso_code} = RIGHT(TO_CHAR(CLOCK_TIMESTAMP(), 'US'), 3);", V3Migration.this.countries));
 						default -> {
 						}
 						}
