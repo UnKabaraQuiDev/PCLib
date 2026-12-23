@@ -210,6 +210,7 @@ public class DatabaseScanner implements TreeStringConvertible {
 		}));
 
 		this.scanLinks();
+		this.resolveCreateStatements();
 
 		this.dependencyTree = new DependencyResolver<>(
 				this.forScan.stream().map(ForScanQueryable::getQueryable).collect(Collectors.toList()),
@@ -220,6 +221,10 @@ public class DatabaseScanner implements TreeStringConvertible {
 
 		if (this.databaseEntryUtils instanceof ProxyDatabaseEntryUtils) {
 			this.initQueries((ProxyDatabaseEntryUtils) this.databaseEntryUtils);
+			this.forScan.stream()
+					.map(ForScanQueryable::getQueryable)
+					.collect(Collectors.toList())
+					.forEach(instance -> instance.getDatabaseEntryUtils().initializeQueryable(instance));
 		}
 	}
 
@@ -385,6 +390,39 @@ public class DatabaseScanner implements TreeStringConvertible {
 								+ instance.getCustomHints().get(DefaultQueryableHints.NAME_OVERRIDE) + "')'s inner structure.",
 						e);
 			}
+		}
+	}
+
+	private void resolveCreateStatements() {
+		for (final ForScanQueryable forScanQueryable : this.forScan) {
+			final SQLQueryable<?> instance = forScanQueryable.getQueryable();
+			if (!(instance instanceof AbstractDBTable<?>)) {
+				continue;
+			}
+			final SQLQueryableStructure structure = instance.getStructure();
+			if (!structure.hasHint(DefaultQueryableHints.CREATE)) {
+				continue;
+			}
+			final List<Map<String, Object>> resolved = new ArrayList<>();
+			for (final Map<String, Object> hint : structure.<List<Map<String, Object>>>getHint(DefaultQueryableHints.CREATE)) {
+				final String dbms = (String) hint.get(DefaultQueryableHints.CREATE_DBMS);
+				if (dbms != null && !this.hintScanner.matchesDbmsQualifier(dbms)) {
+					continue;
+				}
+				final Map<String, Object> copy = new LinkedHashMap<>(hint);
+				for (final String key : Arrays.asList(DefaultQueryableHints.CREATE_BEFORE, DefaultQueryableHints.CREATE_AFTER)) {
+					final String[] statements = (String[]) hint.get(key);
+					if (statements != null) {
+						copy.put(key,
+								Arrays.stream(statements)
+										.filter(sql -> !sql.trim().isEmpty())
+										.map(sql -> this.databaseEntryUtils.resolveSQLQualifiers(instance, sql))
+										.toArray(String[]::new));
+					}
+				}
+				resolved.add(copy);
+			}
+			structure.getHints().put(DefaultQueryableHints.CREATE, resolved);
 		}
 	}
 
@@ -655,6 +693,12 @@ public class DatabaseScanner implements TreeStringConvertible {
 				columnData.getHints().remove(DefaultColumnHints.DEFAULT_VALUE);
 			} else {
 				columnData.getHints().put(DefaultColumnHints.DEFAULT_VALUE, defaultValue);
+			}
+
+			if (columnData.hasInsertExpression()) {
+				final String expression = this
+						.computeExpression(instance, Optional.of(columnData), columnData.getStringHint(DefaultColumnHints.INSERT_EXPR));
+				columnData.getHints().put(DefaultColumnHints.INSERT_EXPR, expression);
 			}
 
 			if (columnData.hasUpdateExpression()) {

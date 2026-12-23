@@ -1,8 +1,10 @@
 package lu.kbra.pclib.db.utils.impl;
 
 import java.lang.reflect.AnnotatedType;
+import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.lang.reflect.Parameter;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -21,12 +23,15 @@ import lu.kbra.pclib.PCUtils;
 import lu.kbra.pclib.datastructure.tuple.Pair;
 import lu.kbra.pclib.datastructure.tuple.ReadOnlyPair;
 import lu.kbra.pclib.db.annotations.entry.Column;
+import lu.kbra.pclib.db.dbms.registry.ColumnTypeRegistry;
+import lu.kbra.pclib.db.dbms.registry.EncodingTypeRegistry;
 import lu.kbra.pclib.db.domain.column.ColumnData;
 import lu.kbra.pclib.db.domain.column.type.ColumnType;
 import lu.kbra.pclib.db.domain.dialect.SQLFunctionResolver;
 import lu.kbra.pclib.db.domain.dialect.SQLStructureVisitor;
 import lu.kbra.pclib.db.domain.table.SQLQueryableStructure;
 import lu.kbra.pclib.db.exception.NoNameException;
+import lu.kbra.pclib.db.factory.QueryableFactory;
 import lu.kbra.pclib.db.impl.DatabaseEntry;
 import lu.kbra.pclib.db.impl.SQLQueryable;
 import lu.kbra.pclib.db.table.AbstractDBTable;
@@ -35,8 +40,6 @@ import lu.kbra.pclib.db.utils.DelegatingHintOwner;
 import lu.kbra.pclib.db.utils.HintScanner;
 import lu.kbra.pclib.db.utils.SQLQueryableHookManager;
 import lu.kbra.pclib.db.utils.impl.EntryInstanceProvider.FactoryMethod;
-import lu.kbra.pclib.db.utils.registry.ColumnTypeRegistry;
-import lu.kbra.pclib.db.utils.registry.EncodingTypeRegistry;
 
 public interface DatabaseEntryUtils extends DatabaseEntryUtilsOptionsOwner {
 
@@ -88,6 +91,11 @@ public interface DatabaseEntryUtils extends DatabaseEntryUtilsOptionsOwner {
 	 * Full reload
 	 */
 	<T extends DatabaseEntry> void fillLoad(SQLQueryable<? extends T> table, T data, ResultSet rs) throws SQLException;
+
+	/**
+	 * Doesn't actually fill but just calls the update method
+	 */
+	<T extends DatabaseEntry> void fillUpdate(SQLQueryable<? extends T> table, T data) throws SQLException;
 
 	<T extends DatabaseEntry> T fillLoad(final Class<T> entryClazz, final ResultSet rs, final FactoryMethod factoryMethod)
 			throws SQLException;
@@ -340,6 +348,26 @@ public interface DatabaseEntryUtils extends DatabaseEntryUtilsOptionsOwner {
 		}
 
 		return isNull;
+	}
+
+	default QueryableFactory getQueryableFactory(final Class<? extends SQLQueryable<?>> type) {
+		if (Modifier.isAbstract(type.getModifiers())) {
+			throw new IllegalStateException(
+					"Queryable proxies are disabled for " + type.getName() + ". Use a ProxyDatabaseEntryUtils instead.");
+		}
+		return QueryableFactory.REFLECTIVE;
+	}
+
+	default <T extends SQLQueryable<?>> T createQueryable(final Class<T> type, final Object... arguments) {
+		return this.getQueryableFactory(type).create(type, arguments);
+	}
+
+	default <T extends SQLQueryable<?>> T
+			createQueryable(final Class<T> type, final Constructor<?> constructor, final Object... arguments) {
+		return this.getQueryableFactory(type).create(type, constructor, arguments);
+	}
+
+	default void initializeQueryable(final SQLQueryable<?> queryable) {
 	}
 
 }

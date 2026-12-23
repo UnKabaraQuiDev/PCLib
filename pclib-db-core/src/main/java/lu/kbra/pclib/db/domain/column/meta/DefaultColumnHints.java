@@ -38,6 +38,8 @@ public class DefaultColumnHints {
 
 	public static final String ON_UPDATE = "CO_ON_UPDATE";
 
+	public static final String INSERT_EXPR = "CO_INSERT_EXPRESSION";
+	public static final String INSERT_EXPR_VALUE = "CO_INSERT_EXPRESSION_VALUE";
 	public static final String UPDATE_EXPR = "CO_UPDATE_EXPRESSION";
 	public static final String UPDATE_EXPR_VALUE = "CO_UPDATE_EXPRESSION_VALUE";
 

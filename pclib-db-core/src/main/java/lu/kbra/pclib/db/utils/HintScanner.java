@@ -39,18 +39,27 @@ public class HintScanner {
 
 	protected final String dbmsQualifierName;
 
+	/** Identity of one occurrence of a grouped annotation. */
+	private static final class HintGroup {
+		final String name;
+
+		HintGroup(final String name) {
+			this.name = name;
+		}
+	}
+
 	@Data
 	@AllArgsConstructor
 	private static class HintValue {
 		String qualifier;
 		Object value;
 		boolean repeatable;
-		String group;
+		HintGroup group;
 	}
 
 	@FunctionalInterface
 	protected interface HintExtractor<A extends Annotation> {
-		void extract(A annotation, Object value, Map<String, List<HintValue>> out, String qualifier, boolean repeatable, String group);
+		void extract(A annotation, Object value, Map<String, List<HintValue>> out, String qualifier, boolean repeatable, HintGroup group);
 	}
 
 	protected boolean matchesDbmsQualifier(final String dbms) {
@@ -66,11 +75,11 @@ public class HintScanner {
 				|| value.getClass().isArray() && Array.getLength(value) == 0;
 	}
 
-	protected Map<String, Object> buildHints(final Map<String, List<HintValue>> collected) {
+	protected Map<String, Object> buildHints(final Map<String, List<HintValue>> collected, final List<HintGroup> groupOrder) {
 		final Map<String, Object> result = new LinkedHashMap<>();
 
 		final Map<String, Map<String, Object>> grouped = new LinkedHashMap<>();
-		final Map<String, List<Map<String, Object>>> groupedRepeatable = new LinkedHashMap<>();
+		final Map<HintGroup, Map<String, Object>> groupedRepeatable = new LinkedHashMap<>();
 
 		for (final Map.Entry<String, List<HintValue>> e : collected.entrySet()) {
 			final List<HintValue> matching = e.getValue()
@@ -119,19 +128,11 @@ public class HintScanner {
 
 			if (!repeatable) {
 				for (final HintValue value : matching) {
-					grouped.computeIfAbsent(value.group, k -> new LinkedHashMap<>()).put(e.getKey(), value.value);
+					grouped.computeIfAbsent(value.group.name, k -> new LinkedHashMap<>()).put(e.getKey(), value.value);
 				}
 			} else {
 				for (final HintValue value : matching) {
-					final List<Map<String, Object>> list = groupedRepeatable.computeIfAbsent(value.group, k -> new ArrayList<>());
-					Map<String, Object> map;
-					if (list.isEmpty()) {
-						map = new LinkedHashMap<>();
-						list.add(map);
-					} else {
-						map = list.get(0);
-					}
-					map.put(e.getKey(), value.value);
+					groupedRepeatable.computeIfAbsent(value.group, k -> new LinkedHashMap<>()).put(e.getKey(), value.value);
 				}
 			}
 		}
@@ -139,9 +140,14 @@ public class HintScanner {
 		if (!grouped.isEmpty()) {
 			result.putAll(grouped);
 		}
-		if (!groupedRepeatable.isEmpty()) {
-			result.putAll(groupedRepeatable);
+		final Map<String, List<Map<String, Object>>> orderedGroups = new LinkedHashMap<>();
+		for (final HintGroup group : groupOrder) {
+			final Map<String, Object> values = groupedRepeatable.get(group);
+			if (values != null) {
+				orderedGroups.computeIfAbsent(group.name, key -> new ArrayList<>()).add(values);
+			}
 		}
+		result.putAll(orderedGroups);
 
 		return result;
 	}
@@ -158,8 +164,10 @@ public class HintScanner {
 
 		try {
 			final Map<String, List<HintValue>> collected = new LinkedHashMap<>();
+			final List<HintGroup> groupOrder = new ArrayList<>();
 			this.collect(annotation,
 					collected,
+					groupOrder,
 					new HashSet<>(visited),
 					hintType,
 					extractor,
@@ -168,7 +176,7 @@ public class HintScanner {
 					groupExtractor,
 					dbmsExtractor,
 					null);
-			return this.buildHints(collected);
+			return this.buildHints(collected, groupOrder);
 		} catch (final Exception e) {
 			throw new HintScanException("Unable to compute nested hints for: " + annotation, e);
 		}
@@ -203,9 +211,11 @@ public class HintScanner {
 
 		try {
 			final Map<String, List<HintValue>> collected = new LinkedHashMap<>();
+			final List<HintGroup> groupOrder = new ArrayList<>();
 			for (final Annotation annotation : PCUtils.getUnwrappedAnnotations(element)) {
 				this.collect(annotation,
 						collected,
+						groupOrder,
 						new HashSet<>(),
 						hintType,
 						extractor,
@@ -215,7 +225,7 @@ public class HintScanner {
 						dbmsExtractor,
 						null);
 			}
-			return this.buildHints(collected);
+			return this.buildHints(collected, groupOrder);
 		} catch (final Exception e) {
 			throw new HintScanException("Unable to compute hints for: " + element, e);
 		}
@@ -224,6 +234,7 @@ public class HintScanner {
 	protected <A extends Annotation> void collect(
 			final Annotation annotation,
 			final Map<String, List<HintValue>> out,
+			final List<HintGroup> groupOrder,
 			final Set<Class<?>> visited,
 			final Class<A> hintType,
 			final HintExtractor<A> extractor,
@@ -231,7 +242,7 @@ public class HintScanner {
 			final Predicate<A> groupedPredicate,
 			final Function<A, String> groupExtractor,
 			final Function<A, String> dbmsExtractor,
-			String group)
+			HintGroup group)
 			throws IllegalAccessException,
 				InvocationTargetException {
 
@@ -269,7 +280,8 @@ public class HintScanner {
 			final boolean grouped = typeHint != null && groupedPredicate.test(typeHint);
 
 			if (grouped) {
-				group = groupExtractor.apply(typeHint);
+				group = new HintGroup(groupExtractor.apply(typeHint));
+				groupOrder.add(group);
 			}
 
 			if (hintType == type) {
@@ -287,6 +299,7 @@ public class HintScanner {
 				} else {
 					this.collect(meta,
 							out,
+							groupOrder,
 							visited,
 							hintType,
 							extractor,
@@ -299,10 +312,6 @@ public class HintScanner {
 			}
 
 			for (final Method method : type.getDeclaredMethods()) {
-				if (method == qualifierMethod) {
-					continue;
-				}
-
 				final Object value = method.invoke(annotation);
 				if (this.isEmptyValue(value)) {
 					continue;
@@ -335,6 +344,7 @@ public class HintScanner {
 					} else {
 						this.collect((Annotation) value,
 								out,
+								groupOrder,
 								visited,
 								hintType,
 								extractor,
@@ -368,6 +378,7 @@ public class HintScanner {
 						for (final Annotation a : (Annotation[]) value) {
 							this.collect(a,
 									out,
+									groupOrder,
 									visited,
 									hintType,
 									extractor,

@@ -1,5 +1,6 @@
 package lu.kbra.pclib.db.base;
 
+import java.lang.reflect.Constructor;
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
 import java.sql.ResultSet;
@@ -222,6 +223,14 @@ public class Database {
 	@Getter
 	protected MigrationSupport migrationSupport;
 
+	public <T extends SQLQueryable<?>> T createQueryable(final Class<T> type, final Object... arguments) {
+		return this.databaseEntryUtils.createQueryable(type, arguments);
+	}
+
+	public <T extends SQLQueryable<?>> T createQueryable(final Class<T> type, final Constructor<?> constructor, final Object... arguments) {
+		return this.databaseEntryUtils.createQueryable(type, constructor, arguments);
+	}
+
 	public Database(final DatabaseConnector connector, final String name) {
 		this(connector, name, new BaseDatabaseEntryUtils(connector.getProtocol()));
 	}
@@ -370,12 +379,10 @@ public class Database {
 		this.validateStructure();
 
 		if (this.connector instanceof ImplicitCreationCapable) {
-			final boolean existed = ((ImplicitCreationCapable) this.connector).exists();
-			((ImplicitCreationCapable) this.connector).create();
-			return !existed;
+			return ((ImplicitCreationCapable) this.connector).create();
 		} else if (this.exists()) {
 			this.updateDatabaseConnector();
-			return true;
+			return false;
 		} else {
 			String querySQL = null;
 
