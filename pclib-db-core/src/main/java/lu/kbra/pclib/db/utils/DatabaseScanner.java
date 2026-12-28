@@ -592,6 +592,7 @@ public class DatabaseScanner implements TreeStringConvertible {
 
 	public synchronized <T extends DatabaseEntry> void scanTableLinks(final SQLQueryable<T> instance) {
 		final SQLQueryableStructure tableStructure = instance.getStructure();
+		final String constraintId = this.normalizeTableId(Objects.toString(tableStructure.getTableId(), tableStructure.getName()));
 
 		final List<ConstraintData> constraints = new LinkedList<>();
 		final Set<ColumnData> primaryKeys = new LinkedHashSet<>();
@@ -772,22 +773,23 @@ public class DatabaseScanner implements TreeStringConvertible {
 
 		// CONSTRAINTS
 		if (!primaryKeys.isEmpty()) {
-			constraints.add(
-					new PrimaryKeyData("pk_" + this.normalizeTableId(tableStructure.getTableId()), primaryKeys.toArray(new ColumnData[0])));
+			constraints.add(new PrimaryKeyData("pk_" + constraintId, primaryKeys.toArray(new ColumnData[0])));
 		}
 
-		for (final Pair<Set<ColumnData>, String> groupCols : uniqueGroups.values()) {
+		for (final Map.Entry<Integer, MutablePair<Set<ColumnData>, String>> groupEntry : uniqueGroups.entrySet()) {
+			final Pair<Set<ColumnData>, String> groupCols = groupEntry.getValue();
 			constraints.add(new UniqueData(
 					groupCols.hasValue() ? groupCols.getValue()
-							: "uq_" + this.normalizeTableId(tableStructure.getTableId()) + "_"
+							: "uq_" + constraintId + "_"
 									+ groupCols.getKey().stream().map(ColumnData::getLocalName).collect(Collectors.joining("_")),
-					groupCols.getKey().toArray(new ColumnData[0])));
+					groupCols.getKey().toArray(new ColumnData[0]),
+					groupEntry.getKey()));
 		}
 
 		for (final Pair<Set<ColumnData>, String> groupCols : indexGroups.values()) {
 			constraints.add(new IndexData(
 					groupCols.hasValue() ? groupCols.getValue()
-							: "idx_" + this.normalizeTableId(tableStructure.getTableId()) + "_"
+							: "idx_" + constraintId + "_"
 									+ groupCols.getKey().stream().map(ColumnData::getLocalName).collect(Collectors.joining("_")),
 					groupCols.getKey().toArray(new ColumnData[0])));
 		}
@@ -814,7 +816,7 @@ public class DatabaseScanner implements TreeStringConvertible {
 			if (name != null && !name.trim().isEmpty()) {
 				constraints.add(new CheckData(name, expr));
 			} else {
-				constraints.add(new CheckData("ck_" + this.normalizeTableId(tableStructure.getTableId()) + "_" + constraints.size(), expr));
+				constraints.add(new CheckData("ck_" + constraintId + "_" + constraints.size(), expr));
 			}
 		}
 
@@ -845,8 +847,9 @@ public class DatabaseScanner implements TreeStringConvertible {
 							"Foreign key references duplicate columns: " + String.join(", ", refCols) + " to table: " + refTableName);
 				}
 
-				final String fkName = group.getName() == null ? "fk_" + this.normalizeTableId(tableStructure.getTableId()) + "_"
-						+ this.normalizeTableId(foreignStructure.getTableId()) + "_" + x.getKey() : group.getName();
+				final String fkName = group.getName() == null
+						? "fk_" + constraintId + "_" + this.normalizeTableId(foreignStructure.getTableId()) + "_" + x.getKey()
+						: group.getName();
 
 				constraints.add(new ForeignKeyData(fkName,
 						colNames,

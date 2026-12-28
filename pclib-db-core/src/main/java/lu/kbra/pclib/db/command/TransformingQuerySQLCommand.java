@@ -51,12 +51,12 @@ public class TransformingQuerySQLCommand<T extends DatabaseEntry, R> implements 
 			queryableHookManager.executeDuring(RuleHookType.DURING_QUERY, instance, c, pstmt, this.query);
 			final List<T> output = new ArrayList<>();
 			databaseEntryUtils.fillLoadAll(instance, instance.getEntryClass(), result, output::add);
-			final R r = query.transform(instance, output);
+			final R r = this.query.transform(instance, output);
 
 			// after query hook
-			queryableHookManager.executeAfter(RuleHookType.AFTER_QUERY, instance, c, pstmt, query);
+			queryableHookManager.executeAfter(RuleHookType.AFTER_QUERY, instance, c, pstmt, this.query);
 
-			if (!query.closeResultSet()) {
+			if (!this.query.closeResultSet()) {
 				result = null;
 				pstmt = null;
 			}

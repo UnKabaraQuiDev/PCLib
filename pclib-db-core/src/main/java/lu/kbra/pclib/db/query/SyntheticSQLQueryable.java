@@ -41,7 +41,7 @@ class SyntheticSQLQueryable<T extends ReadOnlyDatabaseEntry> implements SQLQuery
 	}
 
 	@Override
-	public <R> R execute(SQLCommand<T, R> query) {
+	public <R> R execute(final SQLCommand<T, R> query) {
 		throw new UnsupportedOperationException();
 	}
 

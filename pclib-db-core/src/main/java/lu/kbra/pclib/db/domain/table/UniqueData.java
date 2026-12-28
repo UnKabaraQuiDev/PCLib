@@ -19,6 +19,11 @@ public class UniqueData implements ConstraintData {
 
 	private final String name;
 	private final ColumnData[] columns;
+	private final int groupId;
+
+	public UniqueData(final String name, final ColumnData[] columns) {
+		this(name, columns, 0);
+	}
 
 	public UniqueData(final SQLQueryableStructure table, final ColumnData[] columns) {
 		final String name = "uq_" + table.getName() + "_"
@@ -29,6 +34,7 @@ public class UniqueData implements ConstraintData {
 			this.name = name;
 		}
 		this.columns = columns;
+		this.groupId = 0;
 	}
 
 	@Override
@@ -37,6 +43,7 @@ public class UniqueData implements ConstraintData {
 
 		map.put("name", this.name);
 		map.put("columns", this.columns);
+		map.put("groupId", this.groupId);
 
 		return map;
 	}

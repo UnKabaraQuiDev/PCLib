@@ -46,12 +46,12 @@ public class RawTransformingQuerySQLCommand<T extends DatabaseEntry, R> implemen
 
 			// during query hook
 			queryableHookManager.executeDuring(RuleHookType.DURING_QUERY, instance, c, pstmt, this.query);
-			final R r = query.transform(instance, result);
+			final R r = this.query.transform(instance, result);
 
 			// after query hook
-			queryableHookManager.executeAfter(RuleHookType.AFTER_QUERY, instance, c, pstmt, query);
+			queryableHookManager.executeAfter(RuleHookType.AFTER_QUERY, instance, c, pstmt, this.query);
 
-			if (!query.closeResultSet()) {
+			if (!this.query.closeResultSet()) {
 				result = null;
 				pstmt = null;
 			}

@@ -18,13 +18,13 @@ public interface QueryableFactory {
 	Integer EXCLUDE = null;
 
 	default Integer eval(final Class<? extends SQLQueryable<?>> type) {
-		return Modifier.isAbstract(type.getModifiers()) ? DEFAULT_MATCH_SCORE : EXCLUDE;
+		return Modifier.isAbstract(type.getModifiers()) ? QueryableFactory.DEFAULT_MATCH_SCORE : QueryableFactory.EXCLUDE;
 	}
 
 	QueryableFactory REFLECTIVE = new QueryableFactory() {
 		@Override
 		public Integer eval(final Class<? extends SQLQueryable<?>> type) {
-			return Modifier.isAbstract(type.getModifiers()) ? EXCLUDE : DEFAULT_MATCH_SCORE;
+			return Modifier.isAbstract(type.getModifiers()) ? QueryableFactory.EXCLUDE : QueryableFactory.DEFAULT_MATCH_SCORE;
 		}
 
 		@Override

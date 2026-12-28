@@ -96,7 +96,10 @@ public class BaseProxyDatabaseEntryUtils extends BaseDatabaseEntryUtils implemen
 		this.loadClasspathReturnTypeMappers();
 	}
 
-	public BaseProxyDatabaseEntryUtils(String protocol, SQLStructureVisitor structureVisitor, SQLFunctionResolver functionResolver) {
+	public BaseProxyDatabaseEntryUtils(
+			final String protocol,
+			final SQLStructureVisitor structureVisitor,
+			final SQLFunctionResolver functionResolver) {
 		super(protocol, structureVisitor, functionResolver);
 		this.queryFunctionProvider = new DefaultQueryFunctionProvider(this);
 		this.loadClasspathReturnTypeMappers();
@@ -137,16 +140,16 @@ public class BaseProxyDatabaseEntryUtils extends BaseDatabaseEntryUtils implemen
 	}
 
 	public BaseProxyDatabaseEntryUtils(
-			String dbmsQualifierName,
-			HintScanner hintScanner,
-			ColumnTypeProvider columnTypeProvider,
-			EntryInstanceProvider entryInstanceProvider,
-			SQLFunctionResolver functionResolver,
-			SQLStructureVisitor structureVisitor,
-			SQLQueryableHookManager queryableHookManager,
-			DatabaseScanner databaseScanner,
-			Map<String, Object> options,
-			QueryFunctionProvider queryFunctionProvider) {
+			final String dbmsQualifierName,
+			final HintScanner hintScanner,
+			final ColumnTypeProvider columnTypeProvider,
+			final EntryInstanceProvider entryInstanceProvider,
+			final SQLFunctionResolver functionResolver,
+			final SQLStructureVisitor structureVisitor,
+			final SQLQueryableHookManager queryableHookManager,
+			final DatabaseScanner databaseScanner,
+			final Map<String, Object> options,
+			final QueryFunctionProvider queryFunctionProvider) {
 		super(dbmsQualifierName,
 				hintScanner,
 				columnTypeProvider,

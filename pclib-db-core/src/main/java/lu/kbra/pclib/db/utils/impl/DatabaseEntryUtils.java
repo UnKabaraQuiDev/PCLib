@@ -204,7 +204,14 @@ public interface DatabaseEntryUtils extends DatabaseEntryUtilsOptionsOwner {
 
 	<T extends DatabaseEntry> ReadOnlyPair<String[][], boolean[][]> getUniqueKeys(SQLQueryable<? extends T> table, T data);
 
+	/** @param groupIds annotation group IDs to include; empty includes every unique group. */
+	<T extends DatabaseEntry> ReadOnlyPair<String[][], boolean[][]> getUniqueKeys(SQLQueryable<? extends T> table, T data, int... groupIds);
+
 	<T extends DatabaseEntry> Map<String, Pair<Object, Boolean>>[] getUniqueValues(SQLQueryable<? extends T> table, T data);
+
+	/** @param groupIds annotation group IDs to include; empty includes every unique group. */
+	<T extends DatabaseEntry> Map<String, Pair<Object, Boolean>>[]
+			getUniqueValues(SQLQueryable<? extends T> table, T data, int... groupIds);
 
 	<T extends DatabaseEntry> String[] getUpdateColumnsNames(AbstractDBTable<? extends T> table);
 

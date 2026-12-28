@@ -13,32 +13,40 @@ import lu.kbra.pclib.db.annotations.entry.PrimaryKey;
 import lu.kbra.pclib.db.base.Database;
 import lu.kbra.pclib.db.connector.SQLiteDatabaseConnector;
 import lu.kbra.pclib.db.connector.impl.AbstractConnection;
-import lu.kbra.pclib.db.impl.DatabaseEntry;
-import lu.kbra.pclib.db.impl.SQLQueryable;
 import lu.kbra.pclib.db.domain.column.ColumnData;
 import lu.kbra.pclib.db.domain.table.SQLQueryableStructure;
 import lu.kbra.pclib.db.domain.table.TableStructure.State;
-import lu.kbra.pclib.db.utils.DatabaseScanner;
+import lu.kbra.pclib.db.impl.DatabaseEntry;
+import lu.kbra.pclib.db.impl.SQLQueryable;
 import lu.kbra.pclib.db.migration.MigrationOption;
 import lu.kbra.pclib.db.table.DatabaseTable;
 import lu.kbra.pclib.db.utils.BaseProxyDatabaseEntryUtils;
+import lu.kbra.pclib.db.utils.DatabaseScanner;
 
 public class MigrationAdoptionTest {
 
 	public static class OldData implements DatabaseEntry {
-		@Column @PrimaryKey public Long id;
+		@Column
+		@PrimaryKey
+		public Long id;
 	}
 
 	public static class NewData extends OldData {
-		@Column @Nullable public String added;
+		@Column
+		@Nullable
+		public String added;
 	}
 
 	public static class OldTable extends DatabaseTable<OldData> {
-		public OldTable(Database db) { super(db, "adoption"); }
+		public OldTable(Database db) {
+			super(db, "adoption");
+		}
 	}
 
 	public static class NewTable extends DatabaseTable<NewData> {
-		public NewTable(Database db) { super(db, "adoption"); }
+		public NewTable(Database db) {
+			super(db, "adoption");
+		}
 	}
 
 	@Test
@@ -71,7 +79,8 @@ public class MigrationAdoptionTest {
 			final OldTable old = new OldTable(db);
 			db.register(old).scanFromBeans();
 			db.create();
-			db.createBeans((t, created) -> {});
+			db.createBeans((t, created) -> {
+			});
 			try (AbstractConnection c = db.use(); Statement stmt = c.createStatement()) {
 				stmt.execute("INSERT INTO " + old.getQualifiedName() + " (id) VALUES (7)");
 			}
@@ -80,7 +89,8 @@ public class MigrationAdoptionTest {
 			final NewData key = new NewData();
 			key.id = 7L;
 			db.clearBeans().register(updated).initMigrationSupport(true).scanFromBeans();
-			db.migrate(Collections.emptyList(), (t, created) -> {}, EnumSet.allOf(MigrationOption.class));
+			db.migrate(Collections.emptyList(), (t, created) -> {
+			}, EnumSet.allOf(MigrationOption.class));
 			assertEquals(1, updated.count());
 			assertNull(updated.load(key).added);
 
@@ -88,12 +98,15 @@ public class MigrationAdoptionTest {
 			try (AbstractConnection c = db.use(); Statement stmt = c.createStatement()) {
 				stmt.execute("ALTER TABLE " + updated.getQualifiedName() + " DROP COLUMN added");
 			}
-			db.migrate(Collections.emptyList(), (t, created) -> {}, EnumSet.noneOf(MigrationOption.class));
-			db.migrate(Collections.emptyList(), (t, created) -> {}, EnumSet.allOf(MigrationOption.class));
+			db.migrate(Collections.emptyList(), (t, created) -> {
+			}, EnumSet.noneOf(MigrationOption.class));
+			db.migrate(Collections.emptyList(), (t, created) -> {
+			}, EnumSet.allOf(MigrationOption.class));
 			assertEquals(1, updated.count());
 			assertEquals(Long.valueOf(7), updated.load(key).id);
 			assertNull(updated.load(key).added);
-			db.migrate(Collections.emptyList(), (t, created) -> {}, EnumSet.allOf(MigrationOption.class));
+			db.migrate(Collections.emptyList(), (t, created) -> {
+			}, EnumSet.allOf(MigrationOption.class));
 			assertEquals(1, updated.count());
 		} finally {
 			db.drop();

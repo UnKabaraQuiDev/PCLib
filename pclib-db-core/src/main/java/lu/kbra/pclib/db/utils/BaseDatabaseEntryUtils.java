@@ -631,6 +631,12 @@ public class BaseDatabaseEntryUtils implements DatabaseEntryUtils, TreeStringCon
 	@Override
 	public <T extends DatabaseEntry> ReadOnlyPair<String[][], boolean[][]>
 			getUniqueKeys(final SQLQueryable<? extends T> table, final T data) {
+		return this.getUniqueKeys(table, data, SQLQueryable.EMPTY_INT_ARRAY);
+	}
+
+	@Override
+	public <T extends DatabaseEntry> ReadOnlyPair<String[][], boolean[][]>
+			getUniqueKeys(final SQLQueryable<? extends T> table, final T data, final int... groupIds) {
 		Objects.requireNonNull(table, "table is null.");
 		Objects.requireNonNull(data, "data is null.");
 
@@ -638,7 +644,7 @@ public class BaseDatabaseEntryUtils implements DatabaseEntryUtils, TreeStringCon
 			return Tuples.readOnly(new String[0][0], new boolean[0][0]);
 		}
 
-		final Map<String, Pair<Object, Boolean>>[] uniqueValues = this.getUniqueValues(table, data);
+		final Map<String, Pair<Object, Boolean>>[] uniqueValues = this.getUniqueValues(table, data, groupIds);
 
 		final String[][] uniqueKeys = new String[uniqueValues.length][];
 		final boolean[][] nullable = new boolean[uniqueValues.length][];
@@ -663,6 +669,12 @@ public class BaseDatabaseEntryUtils implements DatabaseEntryUtils, TreeStringCon
 	@Override
 	public <T extends DatabaseEntry> Map<String, Pair<Object, Boolean>>[]
 			getUniqueValues(final SQLQueryable<? extends T> table, final T data) {
+		return this.getUniqueValues(table, data, SQLQueryable.EMPTY_INT_ARRAY);
+	}
+
+	@Override
+	public <T extends DatabaseEntry> Map<String, Pair<Object, Boolean>>[]
+			getUniqueValues(final SQLQueryable<? extends T> table, final T data, final int... groupIds) {
 		Objects.requireNonNull(table, "table is null.");
 		Objects.requireNonNull(data, "data is null.");
 
@@ -675,6 +687,7 @@ public class BaseDatabaseEntryUtils implements DatabaseEntryUtils, TreeStringCon
 		final List<UniqueData> uniqueConstraints = Arrays.stream(allConstraints)
 				.filter(UniqueData.class::isInstance)
 				.map(UniqueData.class::cast)
+				.filter(unique -> groupIds.length == 0 || Arrays.stream(groupIds).anyMatch(id -> id == unique.getGroupId()))
 				.collect(Collectors.toList());
 
 		final Map<String, Pair<Object, Boolean>>[] result = new Map[uniqueConstraints.size()];

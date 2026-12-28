@@ -1,14 +1,5 @@
 package lu.kbra.pclib.db.factory;
 
-import static net.bytebuddy.matcher.ElementMatchers.isDeclaredBy;
-import static net.bytebuddy.matcher.ElementMatchers.isFinal;
-import static net.bytebuddy.matcher.ElementMatchers.isVirtual;
-import static net.bytebuddy.matcher.ElementMatchers.named;
-import static net.bytebuddy.matcher.ElementMatchers.none;
-import static net.bytebuddy.matcher.ElementMatchers.not;
-import static net.bytebuddy.matcher.ElementMatchers.returns;
-import static net.bytebuddy.matcher.ElementMatchers.takesArguments;
-
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
@@ -38,6 +29,7 @@ import net.bytebuddy.implementation.bind.annotation.FieldValue;
 import net.bytebuddy.implementation.bind.annotation.Origin;
 import net.bytebuddy.implementation.bind.annotation.RuntimeType;
 import net.bytebuddy.matcher.ElementMatcher;
+import net.bytebuddy.matcher.ElementMatchers;
 
 public class ByteBuddyQueryableFactory implements QueryableFactory {
 
@@ -46,7 +38,7 @@ public class ByteBuddyQueryableFactory implements QueryableFactory {
 	private static final ClassValue<Class<?>> PROXY_CLASSES = new ClassValue<Class<?>>() {
 		@Override
 		protected Class<?> computeValue(final Class<?> type) {
-			return generate(type);
+			return ByteBuddyQueryableFactory.generate(type);
 		}
 	};
 
@@ -66,13 +58,14 @@ public class ByteBuddyQueryableFactory implements QueryableFactory {
 	@Override
 	public Integer eval(final Class<? extends SQLQueryable<?>> type) {
 		return Modifier.isAbstract(type.getModifiers())
-				&& (AbstractDBTable.class.isAssignableFrom(type) || AbstractDBView.class.isAssignableFrom(type)) ? DEFAULT_MATCH_SCORE
-						: EXCLUDE;
+				&& (AbstractDBTable.class.isAssignableFrom(type) || AbstractDBView.class.isAssignableFrom(type))
+						? QueryableFactory.DEFAULT_MATCH_SCORE
+						: QueryableFactory.EXCLUDE;
 	}
 
 	@Override
 	public Class<?> getConstructorClass(final Class<? extends SQLQueryable<?>> type) {
-		return superclass(type);
+		return ByteBuddyQueryableFactory.superclass(type);
 	}
 
 	private static Class<?> generate(final Class<?> type) {
@@ -80,29 +73,33 @@ public class ByteBuddyQueryableFactory implements QueryableFactory {
 			throw new IllegalArgumentException("Queryable must implement AbstractDBTable or AbstractDBView: " + type);
 		}
 		final Map<String, Method> methods = QueryMethodDispatcher.queryMethods(type);
-		ElementMatcher.Junction<MethodDescription> matcher = none();
+		ElementMatcher.Junction<MethodDescription> matcher = ElementMatchers.none();
 		for (final Method method : methods.values()) {
 			final int modifiers = method.getModifiers();
 			if (Modifier.isPrivate(modifiers) || Modifier.isStatic(modifiers) || Modifier.isFinal(modifiers)) {
 				continue;
 			}
-			matcher = matcher.or(named(method.getName()).and(takesArguments(method.getParameterTypes())));
+			matcher = matcher.or(ElementMatchers.named(method.getName()).and(ElementMatchers.takesArguments(method.getParameterTypes())));
 		}
-		DynamicType.Builder<?> builder = new ByteBuddy().subclass(superclass(type), ConstructorStrategy.Default.IMITATE_SUPER_CLASS_OPENING)
+		DynamicType.Builder<?> builder = new ByteBuddy()
+				.subclass(ByteBuddyQueryableFactory.superclass(type), ConstructorStrategy.Default.IMITATE_SUPER_CLASS_OPENING)
 				.name(type.getName() + "$PCLibProxy$" + UUID.randomUUID().toString().replace("-", ""));
 		if (type.isInterface()) {
 			builder = builder.implement(type);
 		}
 		if (type.isInterface()) {
-			builder = builder.method(isVirtual().and(named(ProxySQLQueryable.METHOD_NAME)).and(returns(void.class)))
+			builder = builder
+					.method(ElementMatchers.isVirtual()
+							.and(ElementMatchers.named(ProxySQLQueryable.METHOD_NAME))
+							.and(ElementMatchers.returns(void.class)))
 					.intercept(ExceptionMethod.throwing(UnsupportedOperationException.class,
 							"Queryable constructor methods are declarations only."));
 		}
 		return builder.implement(QueryMethodProxy.class)
-				.defineField(DISPATCHER, QueryMethodDispatcher.class, Modifier.PRIVATE)
-				.method(isDeclaredBy(QueryMethodProxy.class))
-				.intercept(FieldAccessor.ofField(DISPATCHER))
-				.method(isVirtual().and(not(isFinal())).and(matcher))
+				.defineField(ByteBuddyQueryableFactory.DISPATCHER, QueryMethodDispatcher.class, Modifier.PRIVATE)
+				.method(ElementMatchers.isDeclaredBy(QueryMethodProxy.class))
+				.intercept(FieldAccessor.ofField(ByteBuddyQueryableFactory.DISPATCHER))
+				.method(ElementMatchers.isVirtual().and(ElementMatchers.not(ElementMatchers.isFinal())).and(matcher))
 				.intercept(MethodDelegation.to(Interceptor.class))
 				.make()
 				.load(type.getClassLoader(), ClassLoadingStrategy.Default.INJECTION)
@@ -111,11 +108,11 @@ public class ByteBuddyQueryableFactory implements QueryableFactory {
 
 	@Override
 	public <T extends SQLQueryable<?>> T create(final Class<T> type, final Constructor<?> constructor, final Object... arguments) {
-		if (constructor.getDeclaringClass() != superclass(type)) {
+		if (constructor.getDeclaringClass() != ByteBuddyQueryableFactory.superclass(type)) {
 			throw new IllegalArgumentException("Constructor does not belong to the queryable superclass: " + constructor);
 		}
 		QueryableConstructors.validate(type, constructor, arguments);
-		final Class<?> proxyClass = PROXY_CLASSES.get(type);
+		final Class<?> proxyClass = ByteBuddyQueryableFactory.PROXY_CLASSES.get(type);
 		try {
 			final T proxy = type
 					.cast(QueryableFactory.instantiate(proxyClass.getDeclaredConstructor(constructor.getParameterTypes()), arguments));
@@ -130,7 +127,7 @@ public class ByteBuddyQueryableFactory implements QueryableFactory {
 	public static class Interceptor {
 		@RuntimeType
 		public static Object intercept(
-				@FieldValue(DISPATCHER) final QueryMethodDispatcher dispatcher,
+				@FieldValue(ByteBuddyQueryableFactory.DISPATCHER) final QueryMethodDispatcher dispatcher,
 				@Origin final Method method,
 				@AllArguments final Object[] arguments) {
 			if (dispatcher == null) {

@@ -1,6 +1,7 @@
 package lu.kbra.pclib.db.utils.registry;
 
 import java.util.AbstractMap.SimpleImmutableEntry;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -34,7 +35,7 @@ public class DefaultQueryableFactoryProvider implements QueryableFactoryProvider
 		return this.queryableFactories.stream()
 				.map(factory -> new SimpleImmutableEntry<>(factory.eval(type), factory))
 				.filter(entry -> entry.getKey() != null)
-				.sorted((left, right) -> Integer.compare(right.getKey(), left.getKey()))
+				.sorted(Comparator.comparing(SimpleImmutableEntry<Integer, QueryableFactory>::getKey).reversed())
 				.map(Map.Entry::getValue);
 	}
 

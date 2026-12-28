@@ -14,6 +14,8 @@ import lu.kbra.pclib.db.utils.impl.DatabaseEntryUtils;
 
 public interface SQLQueryable<T extends DatabaseEntry> {
 
+	int[] EMPTY_INT_ARRAY = new int[0];
+
 	default DatabaseConnector getConnector() {
 		return this.getDatabase().getConnector();
 	}

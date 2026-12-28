@@ -31,7 +31,7 @@ public final class QueryableConstructors {
 	}
 
 	public static Method getConstructorMethod(final Class<?> type) {
-		final List<Method> methods = getConstructorMethods(type);
+		final List<Method> methods = QueryableConstructors.getConstructorMethods(type);
 		if (methods.size() > 1) {
 			throw new IllegalArgumentException("Multiple constructor methods for " + type.getName() + "; select one explicitly.");
 		}
@@ -49,7 +49,7 @@ public final class QueryableConstructors {
 		}
 		final List<Constructor<?>> matches = Arrays.stream(superclass.getDeclaredConstructors())
 				.filter(constructor -> !Modifier.isPrivate(constructor.getModifiers()))
-				.filter(constructor -> compatible(parameters, constructor.getParameterTypes()))
+				.filter(constructor -> QueryableConstructors.compatible(parameters, constructor.getParameterTypes()))
 				.collect(Collectors.toList());
 		if (matches.size() != 1) {
 			throw new IllegalArgumentException("Expected exactly one compatible constructor in " + superclass.getName() + " for " + method
@@ -74,10 +74,10 @@ public final class QueryableConstructors {
 		if (!type.isInterface()) {
 			return;
 		}
-		final List<Method> methods = getConstructorMethods(type);
+		final List<Method> methods = QueryableConstructors.getConstructorMethods(type);
 		if (!methods.isEmpty() && methods.stream()
-				.noneMatch(method -> getConstructor(constructor.getDeclaringClass(), method).equals(constructor)
-						&& accepts(method.getParameterTypes(), arguments))) {
+				.noneMatch(method -> QueryableConstructors.getConstructor(constructor.getDeclaringClass(), method).equals(constructor)
+						&& QueryableConstructors.accepts(method.getParameterTypes(), arguments))) {
 			throw new IllegalArgumentException("Arguments do not match a declared constructor method on " + type.getName());
 		}
 	}

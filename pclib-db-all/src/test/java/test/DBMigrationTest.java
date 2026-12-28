@@ -279,8 +279,7 @@ public interface DBMigrationTest extends GenericDBTest {
 						@Override
 						public void up(final Statement stmt) throws SQLException {
 							assertEquals("city", cities3.getName());
-							assertEquals(
-									State.OLD_STATE, cities3.getStructure().getState());
+							assertEquals(State.OLD_STATE, cities3.getStructure().getState());
 							assertEquals(2, cities3.count());
 							try (java.sql.ResultSet rs = stmt.executeQuery("SELECT COUNT(*) FROM " + cities3.getQualifiedName())) {
 								assertTrue(rs.next());

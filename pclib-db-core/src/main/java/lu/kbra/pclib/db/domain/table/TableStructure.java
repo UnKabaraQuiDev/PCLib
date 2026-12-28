@@ -46,18 +46,22 @@ public class TableStructure implements SQLQueryableStructure {
 	@EqualsAndHashCode.Exclude
 	private transient volatile TableStructure migrationStructure;
 
+	@Override
 	public StructureName getStructureName() {
 		return this.migrationStructure == null ? this.structureName : this.migrationStructure.getStructureName();
 	}
 
+	@Override
 	public ColumnData[] getColumns() {
 		return this.migrationStructure == null ? this.columns : this.migrationStructure.getColumns();
 	}
 
+	@Override
 	public ConstraintData[] getConstraints() {
 		return this.migrationStructure == null ? this.constraints : this.migrationStructure.getConstraints();
 	}
 
+	@Override
 	public Set<SQLQueryableDependency> getDependencies() {
 		return this.migrationStructure == null ? this.dependencies : this.migrationStructure.getDependencies();
 	}

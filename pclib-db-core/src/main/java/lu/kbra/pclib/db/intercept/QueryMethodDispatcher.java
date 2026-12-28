@@ -24,7 +24,7 @@ public class QueryMethodDispatcher {
 		final QueryStructure structure;
 		final Function<Object[], ?> function;
 
-		CompiledQuery(QueryStructure structure, Function<Object[], ?> function) {
+		CompiledQuery(final QueryStructure structure, final Function<Object[], ?> function) {
 			this.structure = structure;
 			this.function = function;
 		}
@@ -36,7 +36,7 @@ public class QueryMethodDispatcher {
 
 	public static Map<String, Method> queryMethods(final Class<?> type) {
 		final Map<String, Method> methods = new LinkedHashMap<>();
-		collect(type, methods);
+		QueryMethodDispatcher.collect(type, methods);
 		methods.values().removeIf(method -> !method.isAnnotationPresent(Query.class));
 		return methods;
 	}
@@ -47,12 +47,12 @@ public class QueryMethodDispatcher {
 		}
 		for (final Method method : type.getDeclaredMethods()) {
 			if (!method.isBridge() && !method.isSynthetic()) {
-				methods.putIfAbsent(signature(method), method);
+				methods.putIfAbsent(QueryMethodDispatcher.signature(method), method);
 			}
 		}
-		collect(type.getSuperclass(), methods);
+		QueryMethodDispatcher.collect(type.getSuperclass(), methods);
 		for (final Class<?> iface : type.getInterfaces()) {
-			collect(iface, methods);
+			QueryMethodDispatcher.collect(iface, methods);
 		}
 	}
 
@@ -65,13 +65,14 @@ public class QueryMethodDispatcher {
 		}
 		final QueryFunctionProvider provider = ((ProxyDatabaseEntryUtils) delegate.getDatabaseEntryUtils()).getQueryFunctionProvider();
 		final Map<String, CompiledQuery> compiled = new HashMap<>();
-		for (final Method method : queryMethods(delegate.getTargetClass()).values()) {
+		for (final Method method : QueryMethodDispatcher.queryMethods(delegate.getTargetClass()).values()) {
 			if (Modifier.isStatic(method.getModifiers()) || Modifier.isPrivate(method.getModifiers())
 					|| Modifier.isFinal(method.getModifiers())) {
 				continue;
 			}
 			final QueryStructure structure = provider.buildMethodQueryStructure(delegate, new HashMap<>(), method);
-			compiled.put(signature(method), new CompiledQuery(structure, provider.buildMethodQueryFunction(delegate, method, structure)));
+			compiled.put(QueryMethodDispatcher.signature(method),
+					new CompiledQuery(structure, provider.buildMethodQueryFunction(delegate, method, structure)));
 		}
 		this.queries = compiled;
 	}
@@ -82,7 +83,7 @@ public class QueryMethodDispatcher {
 			throw new IllegalStateException(
 					"Query methods have not been initialized. Register the queryable and scan the database first: " + method);
 		}
-		final CompiledQuery query = compiled.get(signature(method));
+		final CompiledQuery query = compiled.get(QueryMethodDispatcher.signature(method));
 		if (query == null) {
 			throw new IllegalStateException("No compiled query for " + method);
 		}

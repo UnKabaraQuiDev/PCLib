@@ -63,9 +63,9 @@ public interface DatabaseMigration {
 		void up(Statement stmt) throws SQLException;
 
 		/**
-		 * Resolve SQL placeholders against the table metadata visible in this migration phase.
-		 * For example, {@code {NAME}} is the qualified table name, {@code {M:member}} a
-		 * mapped Java member and {@code {Q:identifier}} a quoted SQL identifier.
+		 * Resolve SQL placeholders against the table metadata visible in this migration phase. For example,
+		 * {@code {NAME}} is the qualified table name, {@code {M:member}} a mapped Java member and
+		 * {@code {Q:identifier}} a quoted SQL identifier.
 		 *
 		 * @see DatabaseEntryUtils#resolveSQLQualifiers(SQLQueryable, String)
 		 */

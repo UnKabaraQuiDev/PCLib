@@ -435,16 +435,25 @@ public class MigrationSupport {
 					// Manual hooks run after the automatic SQL for their phase.
 					migrationTables.forEach((table, working) -> {
 						final TableStructure desired = desiredTables.get(table);
-						if (phase == MigrationPhase.RENAME_TABLES) {
-							working.setStructureName(desired.getStructureName());
-						} else if (phase == MigrationPhase.RENAME_COLUMNS) {
-							working.setState(State.SELF_SCANNED);
-						} else if (phase == MigrationPhase.ADD_CONSTRAINTS) {
-							working.setConstraints(desired.getConstraints());
-							working.setDependencies(desired.getDependencies());
-							working.setState(State.RELATION_SCANNED);
-						} else if (phase == MigrationPhase.MANUAL) {
-							working.setState(State.READY);
+						if (phase != null) {
+							switch (phase) {
+							case RENAME_TABLES:
+								working.setStructureName(desired.getStructureName());
+								break;
+							case RENAME_COLUMNS:
+								working.setState(State.SELF_SCANNED);
+								break;
+							case ADD_CONSTRAINTS:
+								working.setConstraints(desired.getConstraints());
+								working.setDependencies(desired.getDependencies());
+								working.setState(State.RELATION_SCANNED);
+								break;
+							case MANUAL:
+								working.setState(State.READY);
+								break;
+							default:
+								break;
+							}
 						}
 					});
 					// Rebuilds can add, rename or remove columns outside their nominal phases (SQLite).
@@ -774,7 +783,9 @@ public class MigrationSupport {
 	}
 
 	public static String serializeUnique(final UniqueData data) {
-		return String.join("\n", MigrationSupport.escape(data.getName()), MigrationSupport.serializeColumnArray(data.getColumns()));
+		final String definition = String
+				.join("\n", MigrationSupport.escape(data.getName()), MigrationSupport.serializeColumnArray(data.getColumns()));
+		return data.getGroupId() == 0 ? definition : definition + "\n" + data.getGroupId();
 	}
 
 	public static String serializeIndex(final IndexData data) {
@@ -784,11 +795,14 @@ public class MigrationSupport {
 	public static UniqueData deserializeUnique(final String serialized) {
 		final String[] lines = serialized.split("\n", -1);
 
-		if (lines.length != 2) {
-			throw new IllegalArgumentException("Invalid serialized UniqueData: expected 2 lines, got " + lines.length + "\n:" + serialized);
+		if (lines.length != 2 && lines.length != 3) {
+			throw new IllegalArgumentException(
+					"Invalid serialized UniqueData: expected 2 or 3 lines, got " + lines.length + "\n:" + serialized);
 		}
 
-		return new UniqueData(MigrationSupport.unescape(lines[0]), MigrationSupport.deserializeColumnArray(lines[1]));
+		return new UniqueData(MigrationSupport.unescape(lines[0]),
+				MigrationSupport.deserializeColumnArray(lines[1]),
+				lines.length == 3 ? Integer.parseInt(lines[2]) : 0);
 	}
 
 	public static IndexData deserializeIndex(final String serialized) {
