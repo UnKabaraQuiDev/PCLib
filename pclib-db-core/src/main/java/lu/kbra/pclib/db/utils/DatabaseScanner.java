@@ -227,8 +227,11 @@ public class DatabaseScanner implements TreeStringConvertible {
 					.collect(Collectors.toList())
 					.forEach(instance -> instance.getDatabaseEntryUtils().initializeQueryable(instance));
 		}
-		this.forScan.stream().map(ForScanQueryable::getQueryable).map(SQLQueryable::getStructure)
-				.filter(TableStructure.class::isInstance).map(TableStructure.class::cast)
+		this.forScan.stream()
+				.map(ForScanQueryable::getQueryable)
+				.map(SQLQueryable::getStructure)
+				.filter(TableStructure.class::isInstance)
+				.map(TableStructure.class::cast)
 				.forEach(table -> table.setState(State.READY));
 	}
 

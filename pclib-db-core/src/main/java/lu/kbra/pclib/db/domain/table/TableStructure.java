@@ -19,26 +19,30 @@ import lombok.RequiredArgsConstructor;
 public class TableStructure implements SQLQueryableStructure {
 
 	public enum State {
-		UNSCANNED, OLD_STATE, SELF_SCANNED, RELATION_SCANNED, READY
+		UNSCANNED,
+		OLD_STATE,
+		SELF_SCANNED,
+		RELATION_SCANNED,
+		READY
 	}
 
-	/** State describes which metadata can be used, rather than whether the physical table exists. */
 	@EqualsAndHashCode.Exclude
 	private volatile State state = State.UNSCANNED;
 
-	public TableStructure(final StructureName name, final Class<? extends AbstractDBTable<?>> targetClass,
-			final Class<? extends DatabaseEntry> entryClass, final Map<String, Object> hints,
-			final ColumnData[] columns, final ConstraintData[] constraints, final Set<SQLQueryableDependency> dependencies) {
+	public TableStructure(
+			final StructureName name,
+			final Class<? extends AbstractDBTable<?>> targetClass,
+			final Class<? extends DatabaseEntry> entryClass,
+			final Map<String, Object> hints,
+			final ColumnData[] columns,
+			final ConstraintData[] constraints,
+			final Set<SQLQueryableDependency> dependencies) {
 		this(name, targetClass, entryClass, hints);
 		this.columns = columns;
 		this.constraints = constraints;
 		this.dependencies = dependencies;
 	}
 
-	/**
-	 * Temporary physical metadata exposed while migration phases are running. Keeping it separate
-	 * preserves the scanned definition used by SQL planning, snapshots and hashed collections.
-	 */
 	@EqualsAndHashCode.Exclude
 	private transient volatile TableStructure migrationStructure;
 
