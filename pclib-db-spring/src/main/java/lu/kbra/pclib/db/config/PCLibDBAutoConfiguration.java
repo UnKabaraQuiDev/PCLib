@@ -12,9 +12,12 @@ import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.env.Environment;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 import lu.kbra.pclib.db.config.provider.SpringDbmsProviders;
 import lu.kbra.pclib.db.dbms.DbmsProvider;
 import lu.kbra.pclib.db.registrar.ConnectorBeanRegistrar;
+import lu.kbra.pclib.db.type.factory.SpringColumnTypeRegistry;
 import lu.kbra.pclib.db.type.returns.cached.MonoReturnTypeMapper;
 import lu.kbra.pclib.db.type.returns.streaming.SFluxReturnTypeMapper;
 import lu.kbra.pclib.db.validation.ConstraintCreator;
@@ -38,6 +41,12 @@ public class PCLibDBAutoConfiguration {
 	@ConditionalOnMissingBean
 	SpringDbmsProviders springDbmsProviders(final ObjectProvider<DbmsProvider> providers) {
 		return new SpringDbmsProviders(providers.stream().toList());
+	}
+
+	@Bean
+	@ConditionalOnMissingBean
+	SpringColumnTypeRegistry springColumnTypeRegistry(final ObjectMapper objectMapper) {
+		return new SpringColumnTypeRegistry(objectMapper);
 	}
 
 	@Bean

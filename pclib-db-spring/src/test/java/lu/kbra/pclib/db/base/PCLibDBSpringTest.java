@@ -40,6 +40,7 @@ import lu.kbra.pclib.db.exception.NoMatchingTypeFoundException;
 import lu.kbra.pclib.db.impl.SQLQueryable;
 import lu.kbra.pclib.db.registrar.SQLQueryableRegistrar;
 import lu.kbra.pclib.db.table.AbstractDBTable;
+import lu.kbra.pclib.db.type.ArrayColumnType;
 import lu.kbra.pclib.db.utils.DatabaseQueryableHookTemplate;
 import lu.kbra.pclib.db.utils.DelegatingHintOwner;
 import lu.kbra.pclib.db.utils.impl.DatabaseEntryUtils;
@@ -220,6 +221,12 @@ public class PCLibDBSpringTest {
 						final AuditLogTable auditLog = context.getBean(AuditLogTable.class);
 						final CarTable cars = context.getBean(CarTable.class);
 
+						Arrays.stream(users.getStructure().getColumns())
+								.filter(t -> "randomData".equals(t.getLocalName()))
+								.findFirst()
+								.ifPresentOrElse(c -> Assertions.assertThat(c.getType()).isInstanceOf(ArrayColumnType.class),
+										() -> Assertions.assertThat(false));
+
 						Assertions.assertThat(people.getDatabase()).isSameAs(databases.get("people"));
 						Assertions.assertThat(users.getDatabase()).isSameAs(databases.get("people"));
 						Assertions.assertThat(auditLog.getDatabase()).isSameAs(databases.get("auditDb"));
@@ -234,7 +241,17 @@ public class PCLibDBSpringTest {
 						people.insertAndReload(new PersonData("person-1"));
 						people.insertAndReload(new PersonData("person-2"));
 						users.insertAndReload(new UserData("user-1", "pass-1"));
+						Assertions
+								.assertThat(users.load(new UserData(
+										users.insertAndReload(new UserData("user-1x", "pass-1x", new String[] { "randomJunk", "blubli" }))
+												.getId())))
+								.satisfies(i -> Assertions.assertThat(i.randomData).isNotNull(),
+										i -> Assertions.assertThat(i.randomData).hasSize(2),
+										i -> Assertions.assertThat(i.randomData[0]).isEqualTo("randomJunk"),
+										i -> Assertions.assertThat(i.randomData[1]).isEqualTo("blubli"));
+
 						final AuditLogData auditLogData = auditLog.insertAndReload(new AuditLogData("audit-1"));
+
 						{
 							final CaptureRule captureRule = context.getBean(CaptureRule.class);
 							final CarData carData = cars.insertAndReload(new CarData(0, auditLogData.getId()));

@@ -3,6 +3,7 @@ package lu.kbra.pclib.db.base;
 import lu.kbra.pclib.PCUtils;
 import lu.kbra.pclib.db.annotations.entry.AutoIncrement;
 import lu.kbra.pclib.db.annotations.entry.Column;
+import lu.kbra.pclib.db.annotations.entry.Nullable;
 import lu.kbra.pclib.db.annotations.entry.PrimaryKey;
 import lu.kbra.pclib.db.annotations.entry.Unique;
 import lu.kbra.pclib.db.annotations.entry.def.MaxLength;
@@ -29,6 +30,11 @@ public class UserData implements DatabaseEntry {
 	@Column
 	protected String pass;
 
+	@Column
+	@Nullable
+	// should be stored as ArrayColumnType
+	protected String[] randomData;
+
 	public UserData(final long id) {
 		this.id = id;
 	}
@@ -40,6 +46,12 @@ public class UserData implements DatabaseEntry {
 	public UserData(final String name, final String pass) {
 		this.name = name;
 		this.pass = pass;
+	}
+
+	public UserData(final String name, final String pass, final String[] randomData) {
+		this.name = name;
+		this.pass = pass;
+		this.randomData = randomData;
 	}
 
 	@Override

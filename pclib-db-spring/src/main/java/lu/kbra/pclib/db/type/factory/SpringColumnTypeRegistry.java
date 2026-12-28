@@ -8,12 +8,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
-import org.springframework.stereotype.Component;
-
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import lu.kbra.pclib.db.dbms.registry.ColumnTypeRegistry;
 import lu.kbra.pclib.db.domain.column.meta.DefaultTypeHints;
+import lu.kbra.pclib.db.type.ArrayColumnType;
 import lu.kbra.pclib.db.type.ListColumnType;
 import lu.kbra.pclib.db.type.MapColumnType;
 import lu.kbra.pclib.db.utils.DelegatingHintOwner;
@@ -24,7 +23,6 @@ import lombok.RequiredArgsConstructor;
 /**
  * Not registered as a java Service because it's a component
  */
-@Component
 @RequiredArgsConstructor
 public class SpringColumnTypeRegistry implements DatabaseColumnTypeFactory {
 
@@ -40,6 +38,19 @@ public class SpringColumnTypeRegistry implements DatabaseColumnTypeFactory {
 						etp.getTypeFor(String.class, new DelegatingHintOwner(Map.of(DefaultTypeHints.JSON, true)))),
 				typeMap);
 
+		ColumnTypeRegistry.registerType(ArrayColumnType.class,
+				(clazz, map, etp) -> clazz.isArray() ? ColumnTypeRegistry.TYPE_CATCH_ALL_SCORE : ColumnTypeRegistry.EXCLUDE,
+				(type, map, etp) -> {
+					final Class<?> arrayClass = (Class<?>) type
+							.orElseThrow(() -> new UnsupportedOperationException("ArrayColumnType requires the exact Java type."))
+							.getType();
+
+					return new ArrayColumnType<>(this.objectMapper,
+							etp.getTypeFor(String.class, new DelegatingHintOwner(Map.of(DefaultTypeHints.JSON, true))),
+							(Class<Object[]>) arrayClass);
+				},
+				typeMap);
+
 		ColumnTypeRegistry
 				.registerType(MapColumnType.class,
 						(clazz, map, etp) -> clazz == Map.class || clazz == HashMap.class || clazz == LinkedHashMap.class
@@ -50,7 +61,7 @@ public class SpringColumnTypeRegistry implements DatabaseColumnTypeFactory {
 	}
 
 	@Override
-	public boolean supports(String dbmsQualifierName) {
+	public boolean supports(final String dbmsQualifierName) {
 		return true;
 	}
 
