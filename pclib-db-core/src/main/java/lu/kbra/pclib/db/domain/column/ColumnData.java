@@ -49,6 +49,10 @@ public class ColumnData implements Cloneable, StructureNameOwner, HintsOwner, Ma
 		return (ColumnType<Tjava, Tjdbc>) this.type;
 	}
 
+	public String getColumnId() {
+		return this.getStringHint(DefaultColumnHints.COLUMN_ID);
+	}
+
 	public boolean hasDefaultValue() {
 		return this.hasHint(DefaultColumnHints.DEFAULT_VALUE);
 	}

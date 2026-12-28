@@ -255,50 +255,60 @@ public final class StructureComparator {
 		final Map<String, ColumnData> oldColumns = StructureComparator.indexColumns(oldStructure.getColumns());
 		final Map<String, ColumnData> newColumns = StructureComparator.indexColumns(newStructure.getColumns());
 
-		final Set<String> columnNames = new LinkedHashSet<>(oldColumns.keySet());
-		columnNames.addAll(newColumns.keySet());
+		final Map<String, ColumnData> oldIds = StructureComparator.indexColumnIds(oldColumns);
+		final Map<String, ColumnData> newIds = StructureComparator.indexColumnIds(newColumns);
+		final Set<String> matchedOld = new HashSet<>();
+		final Set<String> matchedNew = new HashSet<>();
 
-		final List<ColumnData> removedColumns = new ArrayList<>();
-		final List<ColumnData> addedColumns = new ArrayList<>();
-
-		for (final String columnName : columnNames) {
-			final ColumnData oldColumn = oldColumns.get(columnName);
-			final ColumnData newColumn = newColumns.get(columnName);
-
-			if (oldColumn == null) {
-				addedColumns.add(newColumn);
-				continue;
-			}
-
+		// Match explicit identities first, even when the SQL name or type changed.
+		for (final Map.Entry<String, ColumnData> entry : oldIds.entrySet()) {
+			final ColumnData oldColumn = entry.getValue();
+			final ColumnData newColumn = newIds.get(entry.getKey());
 			if (newColumn == null) {
-				removedColumns.add(oldColumn);
 				continue;
 			}
-
-			StructureComparator.compareColumn(newStructure, oldColumn, newColumn, changes);
+			matchedOld.add(oldColumn.getLocalName());
+			matchedNew.add(newColumn.getLocalName());
+			if (!Objects.equals(oldColumn.getLocalName(), newColumn.getLocalName())) {
+				changes.add(new ColumnRenamed(newStructure, oldColumn, newColumn));
+			} else {
+				StructureComparator.compareColumn(newStructure, oldColumn, newColumn, changes);
+			}
 		}
 
-		for (final ColumnData oldColumn : removedColumns) {
-			ColumnData renameCandidate = null;
-
-			for (final ColumnData newColumn : addedColumns) {
-				if (Objects.equals(StructureComparator.getTypeName(oldColumn), StructureComparator.getTypeName(newColumn))) {
-					renameCandidate = newColumn;
-					break;
-				}
+		for (final ColumnData oldColumn : oldColumns.values()) {
+			if (matchedOld.contains(oldColumn.getLocalName())) {
+				continue;
 			}
-
-			if (renameCandidate != null) {
-				changes.add(new ColumnRenamed(newStructure, oldColumn, renameCandidate));
-				addedColumns.remove(renameCandidate);
+			final ColumnData newColumn = newColumns.get(oldColumn.getLocalName());
+			// Name matching also lets an existing snapshot adopt an ID without changing SQL.
+			if (newColumn != null && !matchedNew.contains(newColumn.getLocalName())
+					&& (oldColumn.getColumnId() == null || newColumn.getColumnId() == null)) {
+				matchedNew.add(newColumn.getLocalName());
+				StructureComparator.compareColumn(newStructure, oldColumn, newColumn, changes);
 			} else {
 				changes.add(new ColumnRemoved(newStructure, oldColumn));
 			}
 		}
-
-		for (final ColumnData newColumn : addedColumns) {
-			changes.add(new ColumnAdded(newStructure, newColumn));
+		for (final ColumnData newColumn : newColumns.values()) {
+			if (!matchedNew.contains(newColumn.getLocalName())) {
+				changes.add(new ColumnAdded(newStructure, newColumn));
+			}
 		}
+	}
+
+	private static Map<String, ColumnData> indexColumnIds(final Map<String, ColumnData> columns) {
+		final Map<String, ColumnData> result = new LinkedHashMap<>();
+		for (final ColumnData column : columns.values()) {
+			final String id = column.getColumnId();
+			if (id == null) {
+				continue;
+			}
+			if (id.trim().isEmpty() || result.putIfAbsent(id, column) != null) {
+				throw new IllegalArgumentException("Column IDs must be nonblank and unique within a table: " + id);
+			}
+		}
+		return result;
 	}
 
 	private static Map<String, ColumnData> indexColumns(final ColumnData[] columns) {

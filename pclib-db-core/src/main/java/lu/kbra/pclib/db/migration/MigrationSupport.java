@@ -49,6 +49,7 @@ import lu.kbra.pclib.db.exception.InternalDBException;
 import lu.kbra.pclib.db.impl.SQLQueryable;
 import lu.kbra.pclib.db.impl.SQLQueryableDependencyOwner.SQLQueryableDependency;
 import lu.kbra.pclib.db.migration.DatabaseMigration.DatabaseMigrationPhase;
+import lu.kbra.pclib.db.migration.compare.ColumnAdded;
 import lu.kbra.pclib.db.migration.compare.SchemaDelta;
 import lu.kbra.pclib.db.migration.compare.StructureComparator;
 import lu.kbra.pclib.db.migration.compare.TableAdded;
@@ -141,6 +142,8 @@ public class MigrationSupport {
 			this.database.create();
 			Arrays.stream(this.getTables()).forEach(t -> successConsumer.accept(t, t.create()));
 
+			this.ensureColumnIdStorage();
+
 			this.migrationDatas = new IdentityHashMap<>();
 			this.migrations.forEach(migration -> {
 				final MigrationHistoryData history = new MigrationHistoryData();
@@ -174,6 +177,32 @@ public class MigrationSupport {
 			this.migrations = null;
 			this.migrationDatas = null;
 			this.applicationVersion = null;
+		}
+	}
+
+	/** Upgrade metadata created before stable column identities were supported. */
+	private void ensureColumnIdStorage() {
+		final TableStructure table = this.migrationColumnTable.getStructure();
+		final ColumnData column = Arrays.stream(table.getColumns())
+				.filter(c -> "column_id".equals(c.getLocalName()))
+				.findFirst()
+				.orElseThrow(IllegalStateException::new);
+		try (AbstractConnection c = this.database.use(); Statement stmt = c.createStatement()) {
+			boolean present = false;
+			try (ResultSet rs = stmt.executeQuery("SELECT * FROM " + table.getQualifiedName() + " WHERE 1 = 0")) {
+				final ResultSetMetaData metadata = rs.getMetaData();
+				for (int i = 1; i <= metadata.getColumnCount(); i++) {
+					present |= column.getLocalName().equals(metadata.getColumnName(i));
+				}
+			}
+			if (!present) {
+				final SchemaDelta delta = new SchemaDelta(null, null, Collections.singletonList(new ColumnAdded(table, column)));
+				for (final String sql : this.dbEntryUtils.getStructureVisitor().migrate(delta).get(MigrationPhase.ADD_COLUMNS)) {
+					stmt.execute(sql);
+				}
+			}
+		} catch (final SQLException e) {
+			throw new InternalDBException("Error upgrading migration column identity storage.", e);
 		}
 	}
 
@@ -300,13 +329,25 @@ public class MigrationSupport {
 			if (desired.isInternal() || desired.isSynthetic()) {
 				continue;
 			}
-			previousStructure.getTableStructures().stream()
+			previousStructure.getTableStructures()
+					.stream()
 					.filter(old -> Objects.equals(old.getTableId(), desired.getTableId()))
-					.findFirst().ifPresent(old -> {
-						desiredTables.put(table, new TableStructure(desired.getStructureName(), desired.getTargetClass(),
-							desired.getEntryClass(), desired.getHints(), desired.getColumns(), desired.getConstraints(), desired.getDependencies()));
-						final TableStructure working = new TableStructure(old.getStructureName(), desired.getTargetClass(),
-								desired.getEntryClass(), desired.getHints(), old.getColumns().clone(), old.getConstraints(),
+					.findFirst()
+					.ifPresent(old -> {
+						desiredTables.put(table,
+								new TableStructure(desired.getStructureName(),
+										desired.getTargetClass(),
+										desired.getEntryClass(),
+										desired.getHints(),
+										desired.getColumns(),
+										desired.getConstraints(),
+										desired.getDependencies()));
+						final TableStructure working = new TableStructure(old.getStructureName(),
+								desired.getTargetClass(),
+								desired.getEntryClass(),
+								desired.getHints(),
+								old.getColumns().clone(),
+								old.getConstraints(),
 								old.getDependencies());
 						working.setState(State.OLD_STATE);
 						migrationTables.put(table, working);
@@ -481,9 +522,13 @@ public class MigrationSupport {
 				if (column != null) {
 					final String[] parts = Arrays.copyOf(working.getNameParts(), working.getNameParts().length + 1);
 					parts[parts.length - 1] = column.getLocalName();
-					columns.add(new ColumnData(column.getLocalName(), column.getLocalQualifiedName(),
+					columns.add(new ColumnData(column.getLocalName(),
+							column.getLocalQualifiedName(),
 							new StructureName(String.join(".", parts), parts, this.dbEntryUtils.getStructureVisitor().qualifiedName(parts)),
-							column.getTypeHints(), column.getType(), column.getStorageBinding(), column.getHints()));
+							column.getTypeHints(),
+							column.getType(),
+							column.getStorageBinding(),
+							column.getHints()));
 				}
 			}
 		}
@@ -524,9 +569,12 @@ public class MigrationSupport {
 						names.add(metadata.getColumnName(i));
 					}
 				}
-				final TableStructure actual = new TableStructure(table.getStructureName(), table.getTargetClass(),
-						table.getEntryClass(), table.getHints());
-				actual.setColumns(Arrays.stream(table.getColumns()).filter(column -> names.contains(column.getLocalName()))
+				final TableStructure actual = new TableStructure(table.getStructureName(),
+						table.getTargetClass(),
+						table.getEntryClass(),
+						table.getHints());
+				actual.setColumns(Arrays.stream(table.getColumns())
+						.filter(column -> names.contains(column.getLocalName()))
 						.toArray(ColumnData[]::new));
 				actual.setConstraints(table.getConstraints());
 				actual.setDependencies(table.getDependencies());
@@ -565,6 +613,7 @@ public class MigrationSupport {
 
 					migrationColumn.setTableId(migrationTable.getId());
 					migrationColumn.setName(column.getLocalName());
+					migrationColumn.setColumnId(column.getColumnId());
 					migrationColumn.setQualifiedName(column.getLocalQualifiedName());
 					migrationColumn.setType(column.getType().getEncodingType().build());
 					migrationColumn.setNullable(column.isNullable());
@@ -680,6 +729,7 @@ public class MigrationSupport {
 
 	private static ColumnData deserializeColumnData(final MigrationColumnData migrationColumnData) {
 		final Map<String, Object> hints = new HashMap<>();
+		hints.put(DefaultColumnHints.COLUMN_ID, migrationColumnData.getColumnId());
 		hints.put(DefaultColumnHints.AUTO_INCREMENT, migrationColumnData.isAutoIncrement());
 		hints.put(DefaultColumnHints.PRIMARY_KEY, migrationColumnData.isPrimaryKey());
 		hints.put(DefaultColumnHints.UNIQUE, migrationColumnData.isUnique());

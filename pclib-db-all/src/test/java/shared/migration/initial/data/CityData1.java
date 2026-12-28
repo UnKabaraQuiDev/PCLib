@@ -2,6 +2,7 @@ package shared.migration.initial.data;
 
 import lu.kbra.pclib.db.annotations.entry.AutoIncrement;
 import lu.kbra.pclib.db.annotations.entry.Column;
+import lu.kbra.pclib.db.annotations.entry.ColumnId;
 import lu.kbra.pclib.db.annotations.entry.ForeignKey;
 import lu.kbra.pclib.db.annotations.entry.Index;
 import lu.kbra.pclib.db.annotations.entry.PrimaryKey;
@@ -34,6 +35,7 @@ public class CityData1 implements DatabaseEntry {
 
 	@Column
 	@MaxLength(10)
+	@ColumnId("postal-code")
 	private String postalCode;
 
 }
