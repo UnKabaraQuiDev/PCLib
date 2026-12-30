@@ -58,6 +58,7 @@ import lu.kbra.pclib.db.domain.table.PrimaryKeyData;
 import lu.kbra.pclib.db.domain.table.SQLQueryableStructure;
 import lu.kbra.pclib.db.domain.table.StructureName;
 import lu.kbra.pclib.db.domain.table.TableStructure;
+import lu.kbra.pclib.db.domain.table.TableStructure.State;
 import lu.kbra.pclib.db.domain.table.TreeStringConvertible;
 import lu.kbra.pclib.db.domain.table.UniqueData;
 import lu.kbra.pclib.db.domain.table.meta.DefaultQueryableHints;
@@ -210,6 +211,7 @@ public class DatabaseScanner implements TreeStringConvertible {
 		}));
 
 		this.scanLinks();
+		this.resolveCreateStatements();
 
 		this.dependencyTree = new DependencyResolver<>(
 				this.forScan.stream().map(ForScanQueryable::getQueryable).collect(Collectors.toList()),
@@ -220,7 +222,17 @@ public class DatabaseScanner implements TreeStringConvertible {
 
 		if (this.databaseEntryUtils instanceof ProxyDatabaseEntryUtils) {
 			this.initQueries((ProxyDatabaseEntryUtils) this.databaseEntryUtils);
+			this.forScan.stream()
+					.map(ForScanQueryable::getQueryable)
+					.collect(Collectors.toList())
+					.forEach(instance -> instance.getDatabaseEntryUtils().initializeQueryable(instance));
 		}
+		this.forScan.stream()
+				.map(ForScanQueryable::getQueryable)
+				.map(SQLQueryable::getStructure)
+				.filter(TableStructure.class::isInstance)
+				.map(TableStructure.class::cast)
+				.forEach(table -> table.setState(State.READY));
 	}
 
 	private void initQueries(final ProxyDatabaseEntryUtils proxyDatabaseEntryUtils) {
@@ -359,10 +371,9 @@ public class DatabaseScanner implements TreeStringConvertible {
 			try {
 				if (instance instanceof AbstractDBTable<?>) {
 
-					final TableStructure tableStructure = this.scanSelfTableStructure((AbstractDBTable<?>) instance,
+					this.scanSelfTableStructure((AbstractDBTable<?>) instance,
 							customHints,
 							(Class<? extends AbstractDBTable<?>>) tableClazz.asSubclass(AbstractDBTable.class));
-					((AbstractDBTable<?>) instance).setTableStructure(tableStructure);
 
 				} else if (instance instanceof AbstractDBView<?>) {
 
@@ -385,6 +396,39 @@ public class DatabaseScanner implements TreeStringConvertible {
 								+ instance.getCustomHints().get(DefaultQueryableHints.NAME_OVERRIDE) + "')'s inner structure.",
 						e);
 			}
+		}
+	}
+
+	private void resolveCreateStatements() {
+		for (final ForScanQueryable forScanQueryable : this.forScan) {
+			final SQLQueryable<?> instance = forScanQueryable.getQueryable();
+			if (!(instance instanceof AbstractDBTable<?>)) {
+				continue;
+			}
+			final SQLQueryableStructure structure = instance.getStructure();
+			if (!structure.hasHint(DefaultQueryableHints.CREATE)) {
+				continue;
+			}
+			final List<Map<String, Object>> resolved = new ArrayList<>();
+			for (final Map<String, Object> hint : structure.<List<Map<String, Object>>>getHint(DefaultQueryableHints.CREATE)) {
+				final String dbms = (String) hint.get(DefaultQueryableHints.CREATE_DBMS);
+				if (dbms != null && !this.hintScanner.matchesDbmsQualifier(dbms)) {
+					continue;
+				}
+				final Map<String, Object> copy = new LinkedHashMap<>(hint);
+				for (final String key : Arrays.asList(DefaultQueryableHints.CREATE_BEFORE, DefaultQueryableHints.CREATE_AFTER)) {
+					final String[] statements = (String[]) hint.get(key);
+					if (statements != null) {
+						copy.put(key,
+								Arrays.stream(statements)
+										.filter(sql -> !sql.trim().isEmpty())
+										.map(sql -> this.databaseEntryUtils.resolveSQLQualifiers(instance, sql))
+										.toArray(String[]::new));
+					}
+				}
+				resolved.add(copy);
+			}
+			structure.getHints().put(DefaultQueryableHints.CREATE, resolved);
 		}
 	}
 
@@ -548,6 +592,7 @@ public class DatabaseScanner implements TreeStringConvertible {
 
 	public synchronized <T extends DatabaseEntry> void scanTableLinks(final SQLQueryable<T> instance) {
 		final SQLQueryableStructure tableStructure = instance.getStructure();
+		final String constraintId = this.normalizeTableId(Objects.toString(tableStructure.getTableId(), tableStructure.getName()));
 
 		final List<ConstraintData> constraints = new LinkedList<>();
 		final Set<ColumnData> primaryKeys = new LinkedHashSet<>();
@@ -657,6 +702,12 @@ public class DatabaseScanner implements TreeStringConvertible {
 				columnData.getHints().put(DefaultColumnHints.DEFAULT_VALUE, defaultValue);
 			}
 
+			if (columnData.hasInsertExpression()) {
+				final String expression = this
+						.computeExpression(instance, Optional.of(columnData), columnData.getStringHint(DefaultColumnHints.INSERT_EXPR));
+				columnData.getHints().put(DefaultColumnHints.INSERT_EXPR, expression);
+			}
+
 			if (columnData.hasUpdateExpression()) {
 				String updateExpr = columnData.getStringHint(DefaultColumnHints.UPDATE_EXPR);
 				updateExpr = this.computeExpression(instance, Optional.of(columnData), updateExpr);
@@ -722,22 +773,23 @@ public class DatabaseScanner implements TreeStringConvertible {
 
 		// CONSTRAINTS
 		if (!primaryKeys.isEmpty()) {
-			constraints.add(
-					new PrimaryKeyData("pk_" + this.normalizeTableId(tableStructure.getTableId()), primaryKeys.toArray(new ColumnData[0])));
+			constraints.add(new PrimaryKeyData("pk_" + constraintId, primaryKeys.toArray(new ColumnData[0])));
 		}
 
-		for (final Pair<Set<ColumnData>, String> groupCols : uniqueGroups.values()) {
+		for (final Map.Entry<Integer, MutablePair<Set<ColumnData>, String>> groupEntry : uniqueGroups.entrySet()) {
+			final Pair<Set<ColumnData>, String> groupCols = groupEntry.getValue();
 			constraints.add(new UniqueData(
 					groupCols.hasValue() ? groupCols.getValue()
-							: "uq_" + this.normalizeTableId(tableStructure.getTableId()) + "_"
+							: "uq_" + constraintId + "_"
 									+ groupCols.getKey().stream().map(ColumnData::getLocalName).collect(Collectors.joining("_")),
-					groupCols.getKey().toArray(new ColumnData[0])));
+					groupCols.getKey().toArray(new ColumnData[0]),
+					groupEntry.getKey()));
 		}
 
 		for (final Pair<Set<ColumnData>, String> groupCols : indexGroups.values()) {
 			constraints.add(new IndexData(
 					groupCols.hasValue() ? groupCols.getValue()
-							: "idx_" + this.normalizeTableId(tableStructure.getTableId()) + "_"
+							: "idx_" + constraintId + "_"
 									+ groupCols.getKey().stream().map(ColumnData::getLocalName).collect(Collectors.joining("_")),
 					groupCols.getKey().toArray(new ColumnData[0])));
 		}
@@ -764,7 +816,7 @@ public class DatabaseScanner implements TreeStringConvertible {
 			if (name != null && !name.trim().isEmpty()) {
 				constraints.add(new CheckData(name, expr));
 			} else {
-				constraints.add(new CheckData("ck_" + this.normalizeTableId(tableStructure.getTableId()) + "_" + constraints.size(), expr));
+				constraints.add(new CheckData("ck_" + constraintId + "_" + constraints.size(), expr));
 			}
 		}
 
@@ -795,8 +847,9 @@ public class DatabaseScanner implements TreeStringConvertible {
 							"Foreign key references duplicate columns: " + String.join(", ", refCols) + " to table: " + refTableName);
 				}
 
-				final String fkName = group.getName() == null ? "fk_" + this.normalizeTableId(tableStructure.getTableId()) + "_"
-						+ this.normalizeTableId(foreignStructure.getTableId()) + "_" + x.getKey() : group.getName();
+				final String fkName = group.getName() == null
+						? "fk_" + constraintId + "_" + this.normalizeTableId(foreignStructure.getTableId()) + "_" + x.getKey()
+						: group.getName();
 
 				constraints.add(new ForeignKeyData(fkName,
 						colNames,
@@ -825,6 +878,9 @@ public class DatabaseScanner implements TreeStringConvertible {
 
 		// TODO: add manual dependencies
 		tableStructure.setDependencies(dependencies);
+		if (tableStructure instanceof TableStructure) {
+			((TableStructure) tableStructure).setState(State.RELATION_SCANNED);
+		}
 	}
 
 	private String normalizeTableId(final String tableId) {
@@ -945,8 +1001,10 @@ public class DatabaseScanner implements TreeStringConvertible {
 				entryClazz,
 				actualHints);
 
+		instance.setTableStructure(tableStructure);
 		final ColumnData[] columnDatas = this.computeColumnsFor(instance, tableStructure, entryClazz);
 		tableStructure.setColumns(columnDatas);
+		tableStructure.setState(State.SELF_SCANNED);
 
 		this.registerSimpleNames(tableClazz, actualHints, tableStructure);
 

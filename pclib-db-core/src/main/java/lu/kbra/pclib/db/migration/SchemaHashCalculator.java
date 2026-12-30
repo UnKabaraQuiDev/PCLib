@@ -64,6 +64,9 @@ public class SchemaHashCalculator {
 		for (final ColumnData column : columns) {
 			result.append("COLUMN\n");
 			result.append(column.getLocalName()).append('\n');
+			if (column.getColumnId() != null) {
+				result.append("COLUMN_ID:").append(column.getColumnId()).append('\n');
+			}
 			result.append(column.getLocalQualifiedName()).append('\n');
 			result.append(SchemaHashCalculator.typeSignature(column)).append('\n');
 			result.append(column.isNullable()).append('\n');

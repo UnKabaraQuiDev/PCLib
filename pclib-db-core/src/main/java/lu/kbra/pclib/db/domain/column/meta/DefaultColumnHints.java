@@ -2,6 +2,8 @@ package lu.kbra.pclib.db.domain.column.meta;
 
 public class DefaultColumnHints {
 
+	public static final String COLUMN_ID = "CO_COLUMN_ID";
+
 	public static final String AUTO_INCREMENT = "CO_AUTO_INCREMENT";
 
 	public static final String NULLABLE = "CO_NULLABLE";
@@ -38,6 +40,8 @@ public class DefaultColumnHints {
 
 	public static final String ON_UPDATE = "CO_ON_UPDATE";
 
+	public static final String INSERT_EXPR = "CO_INSERT_EXPRESSION";
+	public static final String INSERT_EXPR_VALUE = "CO_INSERT_EXPRESSION_VALUE";
 	public static final String UPDATE_EXPR = "CO_UPDATE_EXPRESSION";
 	public static final String UPDATE_EXPR_VALUE = "CO_UPDATE_EXPRESSION_VALUE";
 

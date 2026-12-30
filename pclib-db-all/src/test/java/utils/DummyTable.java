@@ -14,6 +14,7 @@ import lu.kbra.pclib.db.domain.table.TableStructure;
 import lu.kbra.pclib.db.domain.table.meta.DefaultQueryableHints;
 import lu.kbra.pclib.db.exception.DBException;
 import lu.kbra.pclib.db.impl.DatabaseEntry;
+import lu.kbra.pclib.db.impl.SQLCommand;
 import lu.kbra.pclib.db.impl.SQLQuery;
 import lu.kbra.pclib.db.table.AbstractDBTable;
 import lu.kbra.pclib.db.utils.DatabaseScanner;
@@ -99,6 +100,11 @@ public class DummyTable<T extends DatabaseEntry> implements AbstractDBTable<T> {
 
 	@Override
 	public int countUniques(final T data) throws DBException {
+		return this.countUniques(data, EMPTY_INT_ARRAY);
+	}
+
+	@Override
+	public int countUniques(final T data, final int... groupIds) throws DBException {
 		throw new UnsupportedOperationException();
 	}
 
@@ -114,11 +120,21 @@ public class DummyTable<T extends DatabaseEntry> implements AbstractDBTable<T> {
 
 	@Override
 	public Optional<T> deleteUnique(final T data) throws DBException {
+		return this.deleteUnique(data, EMPTY_INT_ARRAY);
+	}
+
+	@Override
+	public Optional<T> deleteUnique(final T data, final int... groupIds) throws DBException {
 		throw new UnsupportedOperationException();
 	}
 
 	@Override
 	public List<T> deleteUniques(final T data) throws DBException {
+		return this.deleteUniques(data, EMPTY_INT_ARRAY);
+	}
+
+	@Override
+	public List<T> deleteUniques(final T data, final int... groupIds) throws DBException {
 		throw new UnsupportedOperationException();
 	}
 
@@ -134,11 +150,21 @@ public class DummyTable<T extends DatabaseEntry> implements AbstractDBTable<T> {
 
 	@Override
 	public boolean existsUnique(final T data) throws DBException {
+		return this.existsUnique(data, EMPTY_INT_ARRAY);
+	}
+
+	@Override
+	public boolean existsUnique(final T data, final int... groupIds) throws DBException {
 		throw new UnsupportedOperationException();
 	}
 
 	@Override
 	public boolean existsUniques(final T data) throws DBException {
+		return this.existsUniques(data, EMPTY_INT_ARRAY);
+	}
+
+	@Override
+	public boolean existsUniques(final T data, final int... groupIds) throws DBException {
 		throw new UnsupportedOperationException();
 	}
 
@@ -169,16 +195,31 @@ public class DummyTable<T extends DatabaseEntry> implements AbstractDBTable<T> {
 
 	@Override
 	public List<T> loadByUnique(final T data) throws DBException {
+		return this.loadByUnique(data, EMPTY_INT_ARRAY);
+	}
+
+	@Override
+	public List<T> loadByUnique(final T data, final int... groupIds) throws DBException {
 		throw new UnsupportedOperationException();
 	}
 
 	@Override
 	public T loadUnique(final T data) throws DBException {
+		return this.loadUnique(data, EMPTY_INT_ARRAY);
+	}
+
+	@Override
+	public T loadUnique(final T data, final int... groupIds) throws DBException {
 		throw new UnsupportedOperationException();
 	}
 
 	@Override
 	public Optional<T> loadUniqueIfExists(final T data) throws DBException {
+		return this.loadUniqueIfExists(data, EMPTY_INT_ARRAY);
+	}
+
+	@Override
+	public Optional<T> loadUniqueIfExists(final T data, final int... groupIds) throws DBException {
 		throw new UnsupportedOperationException();
 	}
 
@@ -189,11 +230,21 @@ public class DummyTable<T extends DatabaseEntry> implements AbstractDBTable<T> {
 
 	@Override
 	public T loadUniqueIfExistsElseInsert(final T data) throws DBException {
+		return this.loadUniqueIfExistsElseInsert(data, EMPTY_INT_ARRAY);
+	}
+
+	@Override
+	public T loadUniqueIfExistsElseInsert(final T data, final int... groupIds) throws DBException {
 		throw new UnsupportedOperationException();
 	}
 
 	@Override
 	public T loadUniqueIfExistsElseInsertAndReload(final T data) throws DBException {
+		return this.loadUniqueIfExistsElseInsertAndReload(data, EMPTY_INT_ARRAY);
+	}
+
+	@Override
+	public T loadUniqueIfExistsElseInsertAndReload(final T data, final int... groupIds) throws DBException {
 		throw new UnsupportedOperationException();
 	}
 
@@ -274,12 +325,23 @@ public class DummyTable<T extends DatabaseEntry> implements AbstractDBTable<T> {
 
 	@Override
 	public <C extends Collection<T>> C loadAllUnique(final C datas) throws DBException {
+		return this.loadAllUnique(datas, EMPTY_INT_ARRAY);
+	}
+
+	@Override
+	public <C extends Collection<T>> C loadAllUnique(final C datas, final int... groupIds) throws DBException {
 		throw new UnsupportedOperationException();
 	}
 
 	@Override
 	public <C extends Collection<T>, D extends Collection<T>> D loadAllByUnique(final C datas, final Supplier<D> supplier)
 			throws DBException {
+		return this.loadAllByUnique(datas, supplier, EMPTY_INT_ARRAY);
+	}
+
+	@Override
+	public <C extends Collection<T>, D extends Collection<T>> D
+			loadAllByUnique(final C datas, final Supplier<D> supplier, final int... groupIds) throws DBException {
 		throw new UnsupportedOperationException();
 	}
 
@@ -303,17 +365,34 @@ public class DummyTable<T extends DatabaseEntry> implements AbstractDBTable<T> {
 	@Override
 	public <C extends Collection<T>, D extends Collection<T>> D filterExistsUnique(final C datas, final Supplier<D> supplier)
 			throws DBException {
+		return this.filterExistsUnique(datas, supplier, EMPTY_INT_ARRAY);
+	}
+
+	@Override
+	public <C extends Collection<T>, D extends Collection<T>> D
+			filterExistsUnique(final C datas, final Supplier<D> supplier, final int... groupIds) throws DBException {
 		throw new UnsupportedOperationException();
 	}
 
 	@Override
 	public <C extends Collection<T>, D extends Collection<T>> D filterExistsByUnique(final C datas, final Supplier<D> supplier)
 			throws DBException {
+		return this.filterExistsByUnique(datas, supplier, EMPTY_INT_ARRAY);
+	}
+
+	@Override
+	public <C extends Collection<T>, D extends Collection<T>> D
+			filterExistsByUnique(final C datas, final Supplier<D> supplier, final int... groupIds) throws DBException {
 		throw new UnsupportedOperationException();
 	}
 
 	@Override
 	public T loadIfExistsElseInsert(final T data) throws DBException {
+		throw new UnsupportedOperationException();
+	}
+
+	@Override
+	public <R> R execute(SQLCommand<T, R> query) {
 		throw new UnsupportedOperationException();
 	}
 

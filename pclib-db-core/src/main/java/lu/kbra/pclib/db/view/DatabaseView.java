@@ -5,7 +5,6 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
@@ -19,6 +18,9 @@ import java.util.function.Supplier;
 import lu.kbra.pclib.PCUtils;
 import lu.kbra.pclib.datastructure.tuple.Pair;
 import lu.kbra.pclib.db.base.Database;
+import lu.kbra.pclib.db.command.PreparedQuerySQLCommand;
+import lu.kbra.pclib.db.command.RawTransformingQuerySQLCommand;
+import lu.kbra.pclib.db.command.TransformingQuerySQLCommand;
 import lu.kbra.pclib.db.connector.impl.AbstractConnection;
 import lu.kbra.pclib.db.connector.impl.DatabaseConnector;
 import lu.kbra.pclib.db.domain.column.ColumnData;
@@ -33,6 +35,7 @@ import lu.kbra.pclib.db.exception.TooManyMatchingRowsException;
 import lu.kbra.pclib.db.exception.UnsupportedQueryTypeException;
 import lu.kbra.pclib.db.hook.RuleHookType;
 import lu.kbra.pclib.db.impl.DatabaseEntry;
+import lu.kbra.pclib.db.impl.SQLCommand;
 import lu.kbra.pclib.db.impl.SQLQuery;
 import lu.kbra.pclib.db.impl.SQLQuery.PreparedQuery;
 import lu.kbra.pclib.db.impl.SQLQuery.RawTransformingQuery;
@@ -55,9 +58,6 @@ public class DatabaseView<T extends DatabaseEntry> implements AbstractDBView<T> 
 	@Setter
 	protected SQLQueryableHookManager queryableHookManager;
 
-	protected DatabaseView() {
-	}
-
 	public DatabaseView(final Database database) {
 		this(database, database.getDatabaseEntryUtils());
 	}
@@ -74,11 +74,8 @@ public class DatabaseView<T extends DatabaseEntry> implements AbstractDBView<T> 
 			final DatabaseEntryUtils dbEntryUtils,
 			final Class<? extends AbstractDBView<T>> viewClass,
 			final Map<String, Object> customHints) {
-		this.database = database;
-		this.databaseEntryUtils = dbEntryUtils;
+		this(database, dbEntryUtils);
 		this.customHints.putAll(customHints);
-		this.customHints.putIfAbsent(DefaultQueryableHints.TARGET_CLASS, this.getClass());
-		this.queryableHookManager = this.databaseEntryUtils.getQueryableHookManager().cloneLinked();
 	}
 
 	public DatabaseView(final Database database, final String name) {
@@ -188,6 +185,10 @@ public class DatabaseView<T extends DatabaseEntry> implements AbstractDBView<T> 
 	}
 
 	protected int countUniques(final AbstractConnection c, final T data) throws DBException {
+		return this.countUniques(c, data, SQLQueryable.EMPTY_INT_ARRAY);
+	}
+
+	protected int countUniques(final AbstractConnection c, final T data, final int... groupIds) throws DBException {
 		this.validateStructure();
 
 		PreparedStatement pstmt = null;
@@ -198,7 +199,7 @@ public class DatabaseView<T extends DatabaseEntry> implements AbstractDBView<T> 
 			// prepare count
 			this.queryableHookManager.executePrepare(RuleHookType.PREPARE_COUNT, this.getQueryable(), c, data);
 
-			final Pair<String[][], boolean[][]> uniqueKeys = this.databaseEntryUtils.getUniqueKeys(this.getQueryable(), data);
+			final Pair<String[][], boolean[][]> uniqueKeys = this.databaseEntryUtils.getUniqueKeys(this.getQueryable(), data, groupIds);
 
 			{
 				pstmt = c.prepareStatement(this.databaseEntryUtils
@@ -237,8 +238,13 @@ public class DatabaseView<T extends DatabaseEntry> implements AbstractDBView<T> 
 
 	@Override
 	public int countUniques(final T data) throws DBException {
+		return this.countUniques(data, SQLQueryable.EMPTY_INT_ARRAY);
+	}
+
+	@Override
+	public int countUniques(final T data, final int... groupIds) throws DBException {
 		try (AbstractConnection c = this.use()) {
-			return this.countUniques(c, data);
+			return this.countUniques(c, data, groupIds);
 		}
 	}
 
@@ -413,24 +419,42 @@ public class DatabaseView<T extends DatabaseEntry> implements AbstractDBView<T> 
 	}
 
 	protected boolean existsUnique(final AbstractConnection c, final T data) throws DBException {
-		return this.countUniques(c, data) == 1;
+		return this.existsUnique(c, data, SQLQueryable.EMPTY_INT_ARRAY);
+	}
+
+	protected boolean existsUnique(final AbstractConnection c, final T data, final int... groupIds) throws DBException {
+		return this.countUniques(c, data, groupIds) == 1;
 	}
 
 	@Override
 	public boolean existsUnique(final T data) throws DBException {
+		return this.existsUnique(data, SQLQueryable.EMPTY_INT_ARRAY);
+	}
+
+	@Override
+	public boolean existsUnique(final T data, final int... groupIds) throws DBException {
 		try (AbstractConnection c = this.use()) {
-			return this.existsUnique(c, data);
+			return this.existsUnique(c, data, groupIds);
 		}
 	}
 
 	protected boolean existsUniques(final AbstractConnection c, final T data) throws DBException {
-		return this.countUniques(c, data) > 0;
+		return this.existsUniques(c, data, SQLQueryable.EMPTY_INT_ARRAY);
+	}
+
+	protected boolean existsUniques(final AbstractConnection c, final T data, final int... groupIds) throws DBException {
+		return this.countUniques(c, data, groupIds) > 0;
 	}
 
 	@Override
 	public boolean existsUniques(final T data) throws DBException {
+		return this.existsUniques(data, SQLQueryable.EMPTY_INT_ARRAY);
+	}
+
+	@Override
+	public boolean existsUniques(final T data, final int... groupIds) throws DBException {
 		try (AbstractConnection c = this.use()) {
-			return this.existsUniques(c, data);
+			return this.existsUniques(c, data, groupIds);
 		}
 	}
 
@@ -510,6 +534,11 @@ public class DatabaseView<T extends DatabaseEntry> implements AbstractDBView<T> 
 
 	protected <D extends Collection<T>, C extends Collection<T>> D
 			filterExistsUnique(final AbstractConnection c, final C datas, final Supplier<D> supplier) {
+		return this.filterExistsUnique(c, datas, supplier, SQLQueryable.EMPTY_INT_ARRAY);
+	}
+
+	protected <D extends Collection<T>, C extends Collection<T>> D
+			filterExistsUnique(final AbstractConnection c, final C datas, final Supplier<D> supplier, final int... groupIds) {
 		this.validateStructure();
 
 		if (datas.isEmpty()) {
@@ -526,7 +555,7 @@ public class DatabaseView<T extends DatabaseEntry> implements AbstractDBView<T> 
 			this.queryableHookManager.executePrepare(RuleHookType.PREPARE_COUNT, this.getQueryable(), c, datas);
 
 			for (final T data : datas) {
-				final Pair<String[][], boolean[][]> uniqueKeys = this.databaseEntryUtils.getUniqueKeys(this.getQueryable(), data);
+				final Pair<String[][], boolean[][]> uniqueKeys = this.databaseEntryUtils.getUniqueKeys(this.getQueryable(), data, groupIds);
 				if (uniqueKeys.getKey().length == 0) {
 					continue;
 				}
@@ -537,7 +566,7 @@ public class DatabaseView<T extends DatabaseEntry> implements AbstractDBView<T> 
 					pstmt = statements.get(key);
 				} else {
 					pstmt = c.prepareStatement(this.databaseEntryUtils
-							.getPreparedSelectUniqueSQL(this.getQueryable(), uniqueKeys.getKey(), uniqueKeys.getValue()));
+							.getPreparedSelectCountUniqueSQL(this.getQueryable(), uniqueKeys.getKey(), uniqueKeys.getValue()));
 					statements.put(key, pstmt);
 				}
 
@@ -550,7 +579,14 @@ public class DatabaseView<T extends DatabaseEntry> implements AbstractDBView<T> 
 					this.queryableHookManager.executeBefore(RuleHookType.BEFORE_COUNT, this.getQueryable(), c, pstmt, data);
 					try (ResultSet result = pstmt.executeQuery()) {
 						if (result.next()) {
-							returned.add(data);
+							final int count = result.getInt("count");
+							if (count == 1) {
+								returned.add(data);
+							} else if (count > 1) {
+								throw new TooManyMatchingRowsException("Too many results when loading by unique (" + count + ").",
+										null,
+										this.getStructure());
+							}
 						}
 					}
 				}
@@ -576,8 +612,14 @@ public class DatabaseView<T extends DatabaseEntry> implements AbstractDBView<T> 
 	@Override
 	public <C extends Collection<T>, D extends Collection<T>> D filterExistsUnique(final C datas, final Supplier<D> supplier)
 			throws DBException {
+		return this.filterExistsUnique(datas, supplier, SQLQueryable.EMPTY_INT_ARRAY);
+	}
+
+	@Override
+	public <C extends Collection<T>, D extends Collection<T>> D
+			filterExistsUnique(final C datas, final Supplier<D> supplier, final int... groupIds) throws DBException {
 		try (AbstractConnection c = this.use()) {
-			return this.filterExistsUnique(c, datas, supplier);
+			return this.filterExistsUnique(c, datas, supplier, groupIds);
 		}
 	}
 
@@ -741,10 +783,15 @@ public class DatabaseView<T extends DatabaseEntry> implements AbstractDBView<T> 
 
 	@Override
 	public List<T> loadByUnique(final T data) throws DBException {
+		return this.loadByUnique(data, SQLQueryable.EMPTY_INT_ARRAY);
+	}
+
+	@Override
+	public List<T> loadByUnique(final T data, final int... groupIds) throws DBException {
 		return this.query(new PreparedQuery<T>() {
 
 			final Pair<String[][], boolean[][]> uniques = DatabaseView.this.databaseEntryUtils
-					.getUniqueKeys(DatabaseView.this.getQueryable(), data);
+					.getUniqueKeys(DatabaseView.this.getQueryable(), data, groupIds);
 
 			@Override
 			public String getPreparedQuerySQL(final SQLQueryable<T> table) {
@@ -849,26 +896,41 @@ public class DatabaseView<T extends DatabaseEntry> implements AbstractDBView<T> 
 
 	@Override
 	public T loadUnique(final T data) throws DBException {
+		return this.loadUnique(data, SQLQueryable.EMPTY_INT_ARRAY);
+	}
+
+	@Override
+	public T loadUnique(final T data, final int... groupIds) throws DBException {
 		try (AbstractConnection c = this.use()) {
-			this.validateStructure();
-
-			final int count = this.countUniques(c, data);
-			if (count == 0) {
-				throw new NoMatchingRowException("Not enough results when loading by unique.", null, this.getStructure());
-			} else if (count > 1) {
-				throw new TooManyMatchingRowsException("Too many results when loading by unique (" + count + ").",
-						null,
-						this.getStructure());
-			}
-
-			return this.loadUniqueInternal(c, data);
+			return this.loadUnique(c, data, groupIds);
 		}
 	}
 
+	protected T loadUnique(final AbstractConnection c, final T data) throws DBException {
+		return this.loadUnique(c, data, SQLQueryable.EMPTY_INT_ARRAY);
+	}
+
+	protected T loadUnique(final AbstractConnection c, final T data, final int... groupIds) throws DBException {
+		this.validateStructure();
+
+		final int count = this.countUniques(c, data, groupIds);
+		if (count == 0) {
+			throw new NoMatchingRowException("Not enough results when loading by unique.", null, this.getStructure());
+		} else if (count > 1) {
+			throw new TooManyMatchingRowsException("Too many results when loading by unique (" + count + ").", null, this.getStructure());
+		}
+
+		return this.loadUniqueInternal(c, data, groupIds);
+	}
+
 	protected Optional<T> loadUniqueIfExists(final AbstractConnection c, final T data) throws DBException {
-		final int count = this.countUniques(c, data);
+		return this.loadUniqueIfExists(c, data, SQLQueryable.EMPTY_INT_ARRAY);
+	}
+
+	protected Optional<T> loadUniqueIfExists(final AbstractConnection c, final T data, final int... groupIds) throws DBException {
+		final int count = this.countUniques(c, data, groupIds);
 		if (count == 1) {
-			return Optional.of(this.loadUniqueInternal(c, data));
+			return Optional.of(this.loadUniqueInternal(c, data, groupIds));
 		} else if (count == 0) {
 			return Optional.empty();
 		} else {
@@ -878,12 +940,21 @@ public class DatabaseView<T extends DatabaseEntry> implements AbstractDBView<T> 
 
 	@Override
 	public Optional<T> loadUniqueIfExists(final T data) throws DBException {
+		return this.loadUniqueIfExists(data, SQLQueryable.EMPTY_INT_ARRAY);
+	}
+
+	@Override
+	public Optional<T> loadUniqueIfExists(final T data, final int... groupIds) throws DBException {
 		try (AbstractConnection c = this.use()) {
-			return this.loadUniqueIfExists(c, data);
+			return this.loadUniqueIfExists(c, data, groupIds);
 		}
 	}
 
 	protected T loadUniqueInternal(final AbstractConnection c, final T data) {
+		return this.loadUniqueInternal(c, data, SQLQueryable.EMPTY_INT_ARRAY);
+	}
+
+	protected T loadUniqueInternal(final AbstractConnection c, final T data, final int... groupIds) {
 		this.validateStructure();
 
 		PreparedStatement pstmt = null;
@@ -894,7 +965,7 @@ public class DatabaseView<T extends DatabaseEntry> implements AbstractDBView<T> 
 			// prepare load hook
 			this.queryableHookManager.executePrepare(RuleHookType.PREPARE_LOAD, this.getQueryable(), c, data);
 
-			final Pair<String[][], boolean[][]> uniqueKeys = this.databaseEntryUtils.getUniqueKeys(this.getQueryable(), data);
+			final Pair<String[][], boolean[][]> uniqueKeys = this.databaseEntryUtils.getUniqueKeys(this.getQueryable(), data, groupIds);
 
 			{
 				pstmt = c.prepareStatement(this.databaseEntryUtils
@@ -941,89 +1012,46 @@ public class DatabaseView<T extends DatabaseEntry> implements AbstractDBView<T> 
 	}
 
 	protected <B> B query(final AbstractConnection c, final SQLQuery<T, B> query) throws DBException {
+		Objects.requireNonNull(query, "query is null.");
+
 		this.validateStructure();
 
-		PreparedStatement pstmt = null;
-		ResultSet result = null;
-		String querySQL = query.toString();
+		if (query instanceof PreparedQuery) {
+			return (B) this.execute(c, new PreparedQuerySQLCommand<>((PreparedQuery<T>) query));
+		} else if (query instanceof RawTransformingQuery) {
+			return (B) this.execute(c, new RawTransformingQuerySQLCommand<>((RawTransformingQuery<T, B>) query));
+		} else if (query instanceof TransformingQuery) {
+			return (B) this.execute(c, new TransformingQuerySQLCommand<>((TransformingQuery<T, B>) query));
+		} else {
+			throw new UnsupportedQueryTypeException(query.getClass().getName(), null, this.getStructure(), query);
+		}
+	}
 
+	@Override
+	public <R> R execute(final SQLCommand<T, R> query) {
+		try (AbstractConnection c = this.use()) {
+			return this.execute(c, query);
+		}
+	}
+
+	protected <R> R execute(final AbstractConnection c, final SQLCommand<T, R> query) {
 		try {
-			// prepare load hook
-			this.queryableHookManager.executePrepare(RuleHookType.PREPARE_QUERY, this.getQueryable(), c, query);
+			// prepare execute hook
+			this.queryableHookManager.executePrepare(RuleHookType.PREPARE_EXECUTE, this.getQueryable(), c, query);
 
-			if (query instanceof PreparedQuery) {
-				final PreparedQuery<T> safeQuery = (PreparedQuery<T>) query;
+			final R ret = query.execute(c, this.getQueryable());
 
-				pstmt = c.prepareStatement(safeQuery.getPreparedQuerySQL(this.getQueryable()));
-
-				safeQuery.updateQuerySQL(this.getQueryable(), pstmt);
-				querySQL = this.getStatementAsSQL(pstmt);
-
-				// before query hook
-				this.queryableHookManager.executeBefore(RuleHookType.BEFORE_QUERY, this.getQueryable(), c, pstmt, query);
-				result = pstmt.executeQuery();
-
-				// during query hook
-				this.queryableHookManager.executeDuring(RuleHookType.DURING_QUERY, this.getQueryable(), c, pstmt, query);
-				final List<T> output = new ArrayList<>();
-				this.databaseEntryUtils.fillLoadAll(this.getQueryable(), this.getEntryClass(), result, output::add);
-
-				// after query hook
-				this.queryableHookManager.executeAfter(RuleHookType.AFTER_QUERY, this.getQueryable(), c, pstmt, query);
-				return (B) output;
-			} else if (query instanceof RawTransformingQuery) {
-				final RawTransformingQuery<T, B> safeTransQuery = (RawTransformingQuery<T, B>) query;
-
-				pstmt = c.prepareStatement(safeTransQuery.getPreparedQuerySQL(this.getQueryable()));
-
-				safeTransQuery.updateQuerySQL(this.getQueryable(), pstmt);
-				querySQL = this.getStatementAsSQL(pstmt);
-
-				// before query hook
-				this.queryableHookManager.executeBefore(RuleHookType.BEFORE_QUERY, this.getQueryable(), c, pstmt, query);
-				result = pstmt.executeQuery();
-
-				// during query hook
-				this.queryableHookManager.executeDuring(RuleHookType.DURING_QUERY, this.getQueryable(), c, pstmt, query);
-				final B r = safeTransQuery.transform(this.getQueryable(), result);
-
-				// after query hook
-				this.queryableHookManager.executeAfter(RuleHookType.AFTER_QUERY, this.getQueryable(), c, pstmt, query);
-				return r;
-			} else if (query instanceof TransformingQuery) {
-				final TransformingQuery<T, B> safeTransQuery = (TransformingQuery<T, B>) query;
-
-				pstmt = c.prepareStatement(safeTransQuery.getPreparedQuerySQL(this.getQueryable()));
-
-				safeTransQuery.updateQuerySQL(this.getQueryable(), pstmt);
-				querySQL = this.getStatementAsSQL(pstmt);
-
-				// before query hook
-				this.queryableHookManager.executeBefore(RuleHookType.BEFORE_QUERY, this.getQueryable(), c, pstmt, query);
-				result = pstmt.executeQuery();
-
-				// during query hook
-				this.queryableHookManager.executeDuring(RuleHookType.DURING_QUERY, this.getQueryable(), c, pstmt, query);
-				final List<T> output = new ArrayList<>();
-				this.databaseEntryUtils.fillLoadAll(this.getQueryable(), this.getEntryClass(), result, output::add);
-				final B r = safeTransQuery.transform(this.getQueryable(), output);
-
-				// after query hook
-				this.queryableHookManager.executeAfter(RuleHookType.AFTER_QUERY, this.getQueryable(), c, pstmt, query);
-				return r;
-			} else {
-				throw new UnsupportedQueryTypeException(query.getClass().getName(), "", this.getStructure(), query);
-			}
+			// after execute hook
+			this.queryableHookManager.executeAfter(RuleHookType.AFTER_EXECUTE, this.getQueryable(), c, null, query);
+			return ret;
 		} catch (final SQLException e) {
 			final List<Throwable> suppressed = this.queryableHookManager
-					.executeError(RuleHookType.ERROR_QUERY, this.getQueryable(), c, e, query);
-			throw new InternalDBException("Error executing query.", querySQL, this.getStructure(), e).addSuppressed(suppressed);
+					.executeError(RuleHookType.ERROR_EXECUTE, this.getQueryable(), c, e, query);
+			throw new InternalDBException("Error executing query.", null, this.getStructure(), e).addSuppressed(suppressed);
 		} catch (final DBException e) {
 			final List<Throwable> suppressed = this.queryableHookManager
-					.executeError(RuleHookType.ERROR_QUERY, this.getQueryable(), c, e, query);
+					.executeError(RuleHookType.ERROR_EXECUTE, this.getQueryable(), c, e, query);
 			throw e.addSuppressed(suppressed);
-		} finally {
-			PCUtils.close(result, pstmt);
 		}
 	}
 

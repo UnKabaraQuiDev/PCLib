@@ -89,6 +89,13 @@ public interface SQLStructureVisitor extends SQLStructureVisitorOptionsOwner {
 
 	<B extends AbstractDBTable<T>, T extends DatabaseEntry> String safeInsert(B table, String[] columns);
 
+	default <B extends AbstractDBTable<T>, T extends DatabaseEntry> String
+			safeInsertExpr(final B table, final String[] columns, final String[] expressions) {
+		final String keys = Arrays.stream(columns).map(this::qualifiedName).collect(Collectors.joining(", "));
+		return String
+				.format("INSERT INTO %s (%s) VALUES (%s);", table.getStructure().getQualifiedName(), keys, String.join(", ", expressions));
+	}
+
 	<B extends SQLQueryable<T>, T extends DatabaseEntry> String safeSelect(B table, String[] whereColumns);
 
 	<B extends SQLQueryable<T>, T extends DatabaseEntry> String safeSelect(B table, String[] whereColumns, int count);

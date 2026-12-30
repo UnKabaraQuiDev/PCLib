@@ -1,5 +1,7 @@
 package test;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
@@ -14,6 +16,7 @@ import lu.kbra.pclib.db.dbms.MySQLDbmsProvider;
 import lu.kbra.pclib.db.dbms.PostgreSQLDbmsProvider;
 import lu.kbra.pclib.db.dbms.SQLiteDbmsProvider;
 import lu.kbra.pclib.db.domain.table.DatabaseStructure;
+import lu.kbra.pclib.db.domain.table.TableStructure.State;
 import lu.kbra.pclib.db.impl.SQLQueryable;
 import lu.kbra.pclib.db.migration.DatabaseMigration;
 import lu.kbra.pclib.db.migration.MigrationOption;
@@ -164,7 +167,7 @@ public interface DBMigrationTest extends GenericDBTest {
 						@Override
 						public void up(final Statement stmt) throws SQLException {
 
-							stmt.execute("UPDATE city SET country_code = 'AA';");
+							stmt.execute(super.resolve("UPDATE {NAME} SET {Q:country_code} = 'AA';", cities2));
 
 						}
 
@@ -174,7 +177,7 @@ public interface DBMigrationTest extends GenericDBTest {
 						@Override
 						public void up(final Statement stmt) throws SQLException {
 
-							stmt.execute("UPDATE garage SET address = 'something not null';");
+							stmt.execute(super.resolve("UPDATE {NAME} SET {Q:address} = 'something not null';", garages2));
 
 						}
 
@@ -184,7 +187,7 @@ public interface DBMigrationTest extends GenericDBTest {
 						@Override
 						public void up(final Statement stmt) throws SQLException {
 
-							stmt.execute("UPDATE city SET zip_code = '1234';");
+							stmt.execute(super.resolve("UPDATE {NAME} SET {Q:zip_code} = '1234';", cities2));
 
 						}
 
@@ -271,6 +274,27 @@ public interface DBMigrationTest extends GenericDBTest {
 		migrations.add(new DatabaseMigration() {
 
 			DatabaseMigrationPhase[] phases = new DatabaseMigrationPhase[] {
+					new ManualMigrationPhase("verify-old-city-name", null, 0, MigrationPhase.REMOVE_CONSTRAINTS) {
+
+						@Override
+						public void up(final Statement stmt) throws SQLException {
+							assertEquals("city", cities3.getName());
+							assertEquals(State.OLD_STATE, cities3.getStructure().getState());
+							assertEquals(2, cities3.count());
+							try (java.sql.ResultSet rs = stmt.executeQuery("SELECT COUNT(*) FROM " + cities3.getQualifiedName())) {
+								assertTrue(rs.next());
+								assertEquals(2, rs.getInt(1));
+							}
+						}
+					},
+					new ManualMigrationPhase("verify-renamed-city", null, 0, MigrationPhase.RENAME_TABLES) {
+
+						@Override
+						public void up(final Statement stmt) throws SQLException {
+							assertEquals("cities", cities3.getName());
+							assertEquals(2, cities3.count());
+						}
+					},
 					new ManualMigrationPhase("update-phone-col",
 							"Update Phone column, fill with name column.",
 							0,
@@ -279,7 +303,7 @@ public interface DBMigrationTest extends GenericDBTest {
 						@Override
 						public void up(final Statement stmt) throws SQLException {
 
-							stmt.execute("UPDATE person SET phone = name;");
+							stmt.execute(super.resolve("UPDATE {NAME} SET {Q:phone} = {M:name};", people3));
 
 						}
 

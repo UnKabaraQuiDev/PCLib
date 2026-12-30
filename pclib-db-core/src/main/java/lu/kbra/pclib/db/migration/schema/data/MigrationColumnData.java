@@ -32,6 +32,10 @@ public class MigrationColumnData implements DatabaseEntry {
 	private String name;
 
 	@Column
+	@Nullable
+	private String columnId;
+
+	@Column
 	private String qualifiedName;
 
 	/**

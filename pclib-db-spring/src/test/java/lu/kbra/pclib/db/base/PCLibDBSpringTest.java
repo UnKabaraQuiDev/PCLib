@@ -40,6 +40,8 @@ import lu.kbra.pclib.db.exception.NoMatchingTypeFoundException;
 import lu.kbra.pclib.db.impl.SQLQueryable;
 import lu.kbra.pclib.db.registrar.SQLQueryableRegistrar;
 import lu.kbra.pclib.db.table.AbstractDBTable;
+import lu.kbra.pclib.db.type.ArrayColumnType;
+import lu.kbra.pclib.db.utils.DatabaseQueryableHookTemplate;
 import lu.kbra.pclib.db.utils.DelegatingHintOwner;
 import lu.kbra.pclib.db.utils.impl.DatabaseEntryUtils;
 import lu.kbra.pclib.db.utils.impl.ProxyDatabaseEntryUtils;
@@ -219,6 +221,12 @@ public class PCLibDBSpringTest {
 						final AuditLogTable auditLog = context.getBean(AuditLogTable.class);
 						final CarTable cars = context.getBean(CarTable.class);
 
+						Arrays.stream(users.getStructure().getColumns())
+								.filter(t -> "randomData".equals(t.getLocalName()))
+								.findFirst()
+								.ifPresentOrElse(c -> Assertions.assertThat(c.getType()).isInstanceOf(ArrayColumnType.class),
+										() -> Assertions.assertThat(false));
+
 						Assertions.assertThat(people.getDatabase()).isSameAs(databases.get("people"));
 						Assertions.assertThat(users.getDatabase()).isSameAs(databases.get("people"));
 						Assertions.assertThat(auditLog.getDatabase()).isSameAs(databases.get("auditDb"));
@@ -233,7 +241,17 @@ public class PCLibDBSpringTest {
 						people.insertAndReload(new PersonData("person-1"));
 						people.insertAndReload(new PersonData("person-2"));
 						users.insertAndReload(new UserData("user-1", "pass-1"));
+						Assertions
+								.assertThat(users.load(new UserData(
+										users.insertAndReload(new UserData("user-1x", "pass-1x", new String[] { "randomJunk", "blubli" }))
+												.getId())))
+								.satisfies(i -> Assertions.assertThat(i.randomData).isNotNull(),
+										i -> Assertions.assertThat(i.randomData).hasSize(2),
+										i -> Assertions.assertThat(i.randomData[0]).isEqualTo("randomJunk"),
+										i -> Assertions.assertThat(i.randomData[1]).isEqualTo("blubli"));
+
 						final AuditLogData auditLogData = auditLog.insertAndReload(new AuditLogData("audit-1"));
+
 						{
 							final CaptureRule captureRule = context.getBean(CaptureRule.class);
 							final CarData carData = cars.insertAndReload(new CarData(0, auditLogData.getId()));
@@ -338,6 +356,28 @@ public class PCLibDBSpringTest {
 					.withPropertyValues(protocol.properties("auditDb", "auditDb", auditDbName))
 					.run(context -> {
 						try {
+							Assertions.assertThat(context).hasSingleBean(DatabaseQueryableHookTemplate.class);
+
+							context.getBeansOfType(Database.class).values().forEach(db -> {
+								if (!db.getDatabaseEntryUtils().matchesDbmsQualifier("mysql")) {
+									return;
+								}
+
+								Assertions.assertThat(db.getDatabaseEntryUtils().getQueryableHookManager().getDatabaseEntryRules())
+										.isNotEmpty();
+
+								db.getViews().forEach(v -> {
+									Assertions.assertThat(v.getQueryableHookManager().getDatabaseEntryRules()).isEmpty();
+									Assertions.assertThat(v.getQueryableHookManager().getParent()).isNotNull();
+									Assertions.assertThat(v.getQueryableHookManager().getParent().getDatabaseEntryRules()).isNotEmpty();
+								});
+								db.getTables().forEach(v -> {
+									Assertions.assertThat(v.getQueryableHookManager().getDatabaseEntryRules()).isEmpty();
+									Assertions.assertThat(v.getQueryableHookManager().getParent()).isNotNull();
+									Assertions.assertThat(v.getQueryableHookManager().getParent().getDatabaseEntryRules()).isNotEmpty();
+								});
+							});
+
 							final PersonTable people = context.getBean(PersonTable.class);
 							final UserTable users = context.getBean(UserTable.class);
 							final AuditLogTable auditLog = context.getBean(AuditLogTable.class);
@@ -373,7 +413,7 @@ public class PCLibDBSpringTest {
 			final PersonTable people,
 			final UserTable users,
 			final AuditLogTable auditLog) {
-		if (typeFactory.matches(config.getProtocol())) {
+		if (typeFactory.supports(config.getProtocol())) {
 			for (final SQLQueryable<?> sqlQueryable : new SQLQueryable<?>[] { people, users, auditLog }) {
 				Assertions.assertThat(sqlQueryable.getDatabaseEntryUtils()
 						.getColumnTypeProvider()

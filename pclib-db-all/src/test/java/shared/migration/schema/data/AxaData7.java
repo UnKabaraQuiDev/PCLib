@@ -2,6 +2,7 @@ package shared.migration.schema.data;
 
 import lu.kbra.pclib.db.annotations.entry.AutoIncrement;
 import lu.kbra.pclib.db.annotations.entry.Column;
+import lu.kbra.pclib.db.annotations.entry.ColumnId;
 import lu.kbra.pclib.db.annotations.entry.ForeignKey;
 import lu.kbra.pclib.db.annotations.entry.Nullable;
 import lu.kbra.pclib.db.annotations.entry.PrimaryKey;
@@ -30,9 +31,11 @@ public class AxaData7 implements DatabaseEntry {
 	@Column
 	@Nullable
 	@MaxLength(80)
+	@ColumnId("city-name")
 	private String cityName;
 
 	@Column
+	@ColumnId("postal-code")
 	private Integer postalCode;
 
 }

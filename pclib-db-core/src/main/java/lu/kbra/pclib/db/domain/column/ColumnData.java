@@ -49,6 +49,10 @@ public class ColumnData implements Cloneable, StructureNameOwner, HintsOwner, Ma
 		return (ColumnType<Tjava, Tjdbc>) this.type;
 	}
 
+	public String getColumnId() {
+		return this.getStringHint(DefaultColumnHints.COLUMN_ID);
+	}
+
 	public boolean hasDefaultValue() {
 		return this.hasHint(DefaultColumnHints.DEFAULT_VALUE);
 	}
@@ -97,6 +101,14 @@ public class ColumnData implements Cloneable, StructureNameOwner, HintsOwner, Ma
 
 	public boolean isAutoIncrement() {
 		return this.hasHint(DefaultColumnHints.AUTO_INCREMENT) && this.getBooleanHint(DefaultColumnHints.AUTO_INCREMENT);
+	}
+
+	public boolean hasInsertExpression() {
+		return this.hasHint(DefaultColumnHints.INSERT_EXPR);
+	}
+
+	public boolean needsInsertExpressionValue() {
+		return this.getHint(DefaultColumnHints.INSERT_EXPR_VALUE, true);
 	}
 
 	public boolean hasUpdateExpression() {

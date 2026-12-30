@@ -82,13 +82,13 @@ public class SQLiteStructureVisitor extends AbstractSQLStructureVisitor {
 	}
 
 	@Override
-	public String[] create(final TableStructure table) {
+	protected String[] createTable(final TableStructure table) {
 		final String[] indices = Arrays.stream(table.getConstraints())
 				.filter(IndexData.class::isInstance)
 				.map(IndexData.class::cast)
 				.map(c -> this.createIndex(table, c))
 				.toArray(String[]::new);
-		return PCUtils.combineArrays(super.create(table), indices);
+		return PCUtils.combineArrays(super.createTable(table), indices);
 	}
 
 	private String createIndex(final SQLQueryableStructure table, final IndexData c) {
@@ -275,7 +275,7 @@ public class SQLiteStructureVisitor extends AbstractSQLStructureVisitor {
 
 		result.add(Tuples.readOnly(MigrationPhase.CHANGE_COLUMNS,
 				PCUtils.combineArrays(new String[] { "PRAGMA foreign_keys = OFF;" },
-						this.create(tempStructure),
+						this.createTable(tempStructure),
 						new String[] {
 								insertSql,
 								"DROP TABLE " + newStructure.getQualifiedName() + ";",

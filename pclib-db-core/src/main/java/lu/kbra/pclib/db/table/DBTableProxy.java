@@ -13,7 +13,9 @@ import lu.kbra.pclib.db.connector.impl.DatabaseConnector;
 import lu.kbra.pclib.db.domain.table.TableStructure;
 import lu.kbra.pclib.db.exception.DBException;
 import lu.kbra.pclib.db.impl.DatabaseEntry;
+import lu.kbra.pclib.db.impl.SQLCommand;
 import lu.kbra.pclib.db.impl.SQLQuery;
+import lu.kbra.pclib.db.impl.SQLQueryable;
 import lu.kbra.pclib.db.utils.SQLQueryableHookManager;
 import lu.kbra.pclib.db.utils.impl.DatabaseEntryUtils;
 import lu.kbra.pclib.impl.function.ThrowingFunction;
@@ -50,7 +52,12 @@ public class DBTableProxy<V extends DatabaseTable<T>, T extends DatabaseEntry> i
 
 	@Override
 	public int countUniques(final T data) throws DBException {
-		return this.useWithTry(c -> this.delegate.countUniques(c, data));
+		return this.countUniques(data, SQLQueryable.EMPTY_INT_ARRAY);
+	}
+
+	@Override
+	public int countUniques(final T data, final int... groupIds) throws DBException {
+		return this.useWithTry(c -> this.delegate.countUniques(c, data, groupIds));
 	}
 
 	@Override
@@ -82,12 +89,22 @@ public class DBTableProxy<V extends DatabaseTable<T>, T extends DatabaseEntry> i
 
 	@Override
 	public Optional<T> deleteUnique(final T data) throws DBException {
-		return this.useWithTry(c -> this.delegate.deleteUnique(c, data));
+		return this.deleteUnique(data, SQLQueryable.EMPTY_INT_ARRAY);
+	}
+
+	@Override
+	public Optional<T> deleteUnique(final T data, final int... groupIds) throws DBException {
+		return this.useWithTry(c -> this.delegate.deleteUnique(c, data, groupIds));
 	}
 
 	@Override
 	public List<T> deleteUniques(final T data) throws DBException {
-		return this.useWithTry(c -> this.delegate.deleteUniques(c, data));
+		return this.deleteUniques(data, SQLQueryable.EMPTY_INT_ARRAY);
+	}
+
+	@Override
+	public List<T> deleteUniques(final T data, final int... groupIds) throws DBException {
+		return this.useWithTry(c -> this.delegate.deleteUniques(c, data, groupIds));
 	}
 
 	@Override
@@ -109,12 +126,22 @@ public class DBTableProxy<V extends DatabaseTable<T>, T extends DatabaseEntry> i
 
 	@Override
 	public boolean existsUnique(final T data) throws DBException {
-		return this.useWithTry(c -> this.delegate.existsUnique(c, data));
+		return this.existsUnique(data, SQLQueryable.EMPTY_INT_ARRAY);
+	}
+
+	@Override
+	public boolean existsUnique(final T data, final int... groupIds) throws DBException {
+		return this.useWithTry(c -> this.delegate.existsUnique(c, data, groupIds));
 	}
 
 	@Override
 	public boolean existsUniques(final T data) throws DBException {
-		return this.useWithTry(c -> this.delegate.existsUniques(c, data));
+		return this.existsUniques(data, SQLQueryable.EMPTY_INT_ARRAY);
+	}
+
+	@Override
+	public boolean existsUniques(final T data, final int... groupIds) throws DBException {
+		return this.useWithTry(c -> this.delegate.existsUniques(c, data, groupIds));
 	}
 
 	@Override
@@ -125,7 +152,13 @@ public class DBTableProxy<V extends DatabaseTable<T>, T extends DatabaseEntry> i
 	@Override
 	public <C extends Collection<T>, D extends Collection<T>> D filterExistsUnique(final C datas, final Supplier<D> supplier)
 			throws DBException {
-		return this.useWithTry(c -> this.delegate.filterExistsUnique(c, datas, supplier));
+		return this.filterExistsUnique(datas, supplier, SQLQueryable.EMPTY_INT_ARRAY);
+	}
+
+	@Override
+	public <C extends Collection<T>, D extends Collection<T>> D
+			filterExistsUnique(final C datas, final Supplier<D> supplier, final int... groupIds) throws DBException {
+		return this.useWithTry(c -> this.delegate.filterExistsUnique(c, datas, supplier, groupIds));
 	}
 
 	@Override
@@ -201,7 +234,12 @@ public class DBTableProxy<V extends DatabaseTable<T>, T extends DatabaseEntry> i
 
 	@Override
 	public List<T> loadByUnique(final T data) throws DBException {
-		return this.useWithTry(c -> this.delegate.loadByUnique(c, data));
+		return this.loadByUnique(data, SQLQueryable.EMPTY_INT_ARRAY);
+	}
+
+	@Override
+	public List<T> loadByUnique(final T data, final int... groupIds) throws DBException {
+		return this.useWithTry(c -> this.delegate.loadByUnique(c, data, groupIds));
 	}
 
 	@Override
@@ -222,17 +260,32 @@ public class DBTableProxy<V extends DatabaseTable<T>, T extends DatabaseEntry> i
 
 	@Override
 	public T loadUnique(final T data) throws DBException {
-		return this.useWithTry(c -> this.delegate.loadUnique(c, data));
+		return this.loadUnique(data, SQLQueryable.EMPTY_INT_ARRAY);
+	}
+
+	@Override
+	public T loadUnique(final T data, final int... groupIds) throws DBException {
+		return this.useWithTry(c -> this.delegate.loadUnique(c, data, groupIds));
 	}
 
 	@Override
 	public Optional<T> loadUniqueIfExists(final T data) throws DBException {
-		return this.useWithTry(c -> this.delegate.loadUniqueIfExists(c, data));
+		return this.loadUniqueIfExists(data, SQLQueryable.EMPTY_INT_ARRAY);
+	}
+
+	@Override
+	public Optional<T> loadUniqueIfExists(final T data, final int... groupIds) throws DBException {
+		return this.useWithTry(c -> this.delegate.loadUniqueIfExists(c, data, groupIds));
 	}
 
 	@Override
 	public T loadUniqueIfExistsElseInsert(final T data) throws DBException {
-		return this.useWithTry(c -> this.delegate.loadUniqueIfExistsElseInsert(c, data));
+		return this.loadUniqueIfExistsElseInsert(data, SQLQueryable.EMPTY_INT_ARRAY);
+	}
+
+	@Override
+	public T loadUniqueIfExistsElseInsert(final T data, final int... groupIds) throws DBException {
+		return this.useWithTry(c -> this.delegate.loadUniqueIfExistsElseInsert(c, data, groupIds));
 	}
 
 	@Override
@@ -316,24 +369,51 @@ public class DBTableProxy<V extends DatabaseTable<T>, T extends DatabaseEntry> i
 
 	@Override
 	public T loadUniqueIfExistsElseInsertAndReload(final T data) throws DBException {
-		return this.useWithTry(c -> this.delegate.loadUniqueIfExistsElseInsertAndReload(c, data));
+		return this.loadUniqueIfExistsElseInsertAndReload(data, SQLQueryable.EMPTY_INT_ARRAY);
+	}
+
+	@Override
+	public T loadUniqueIfExistsElseInsertAndReload(final T data, final int... groupIds) throws DBException {
+		return this.useWithTry(c -> this.delegate.loadUniqueIfExistsElseInsertAndReload(c, data, groupIds));
 	}
 
 	@Override
 	public <C extends Collection<T>> C loadAllUnique(final C datas) throws DBException {
-		return this.useWithTry(c -> this.delegate.loadAllUnique(c, datas));
+		return this.loadAllUnique(datas, SQLQueryable.EMPTY_INT_ARRAY);
+	}
+
+	@Override
+	public <C extends Collection<T>> C loadAllUnique(final C datas, final int... groupIds) throws DBException {
+		return this.useWithTry(c -> this.delegate.loadAllUnique(c, datas, groupIds));
 	}
 
 	@Override
 	public <C extends Collection<T>, D extends Collection<T>> D loadAllByUnique(final C datas, final Supplier<D> supplier)
 			throws DBException {
-		return this.useWithTry(c -> this.delegate.loadAllByUnique(c, datas, supplier));
+		return this.loadAllByUnique(datas, supplier, SQLQueryable.EMPTY_INT_ARRAY);
+	}
+
+	@Override
+	public <C extends Collection<T>, D extends Collection<T>> D
+			loadAllByUnique(final C datas, final Supplier<D> supplier, final int... groupIds) throws DBException {
+		return this.useWithTry(c -> this.delegate.loadAllByUnique(c, datas, supplier, groupIds));
 	}
 
 	@Override
 	public <C extends Collection<T>, D extends Collection<T>> D filterExistsByUnique(final C datas, final Supplier<D> supplier)
 			throws DBException {
-		return this.useWithTry(c -> this.delegate.filterExistsByUnique(c, datas, supplier));
+		return this.filterExistsByUnique(datas, supplier, SQLQueryable.EMPTY_INT_ARRAY);
+	}
+
+	@Override
+	public <C extends Collection<T>, D extends Collection<T>> D
+			filterExistsByUnique(final C datas, final Supplier<D> supplier, final int... groupIds) throws DBException {
+		return this.useWithTry(c -> this.delegate.filterExistsByUnique(c, datas, supplier, groupIds));
+	}
+
+	@Override
+	public <R> R execute(final SQLCommand<T, R> query) {
+		return this.useWithTry(c -> this.delegate.execute(c, query));
 	}
 
 }
